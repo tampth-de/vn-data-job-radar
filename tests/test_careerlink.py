@@ -45,6 +45,17 @@ def test_parse_job_links_keeps_title_link_and_strips_badge():
                     12: ("/tim-viec-lam/job-12/12", "Kế toán")}
 
 
+THROTTLED_SHELL = ('<html><head><title>CareerLink</title></head><body>'
+                   '<a href="/tim-viec-lam/x/3635713">Tiếng Việt</a></body></html>')
+
+
+def test_throttled_shell_is_not_a_result_page():
+    from ingestion.careerlink.parse import is_search_result_page
+    assert not is_search_result_page(THROTTLED_SHELL)
+    assert parse_job_links(THROTTLED_SHELL) == {}          # language switcher is not a job
+    assert is_search_result_page(search_page({}, total=0))  # a real "0 việc làm" page is valid
+
+
 def test_parse_total():
     assert parse_total(search_page({}, total=2231)) == 2231
     assert parse_total("<p>1.234 việc làm</p>") == 1234
@@ -123,15 +134,16 @@ def test_circuit_breaker_stops_when_pages_come_back_empty(tmp_path, monkeypatch)
 
 def test_throttled_run_keeps_previous_partition(tmp_path, monkeypatch):
     """Search pages served as empty shells must not overwrite a good snapshot."""
-    monkeypatch.setattr(fetch_jobs, "KEYWORDS", ["data"])
+    monkeypatch.setattr(fetch_jobs, "KEYWORDS", ["data", "AI", "BI"])
     partition = tmp_path / "careerlink" / "dt=2026-01-01"
     partition.mkdir(parents=True)
     (partition / "_manifest.json").write_text('{"unique_jobs": 48}', encoding="utf-8")
-    job_requests = []
+    job_requests, search_requests = [], []
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/vieclam/list":
-            return httpx.Response(200, text="<html><head><title>CareerLink</title></head><body></body></html>")
+            search_requests.append(request.url.params["keyword"])
+            return httpx.Response(200, text=THROTTLED_SHELL)
         job_requests.append(request.url.path)
         return httpx.Response(200, text=job_page(POSTING))
 
@@ -141,6 +153,7 @@ def test_throttled_run_keeps_previous_partition(tmp_path, monkeypatch):
 
     assert (partition / "_manifest.json").read_text(encoding="utf-8") == '{"unique_jobs": 48}'
     assert not list((tmp_path / "careerlink").glob(".tmp_*"))   # temp folder cleaned up
+    assert search_requests == ["data"]                            # stopped after ONE request
     assert job_requests == []                                     # no job page requested
 
 

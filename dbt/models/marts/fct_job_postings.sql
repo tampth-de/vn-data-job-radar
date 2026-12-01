@@ -21,7 +21,13 @@ lifecycle as (
 ),
 
 latest_run_per_source as (
-    select source, max(snapshot_date) as max_date
+    -- A source that has not been collected for more than `source_stale_after_days`
+    -- (blocked, broken) no longer vouches for its jobs being open: none count as active.
+    select
+        source,
+        max(snapshot_date) as max_date,
+        max(snapshot_date) >= (select max(snapshot_date) from snapshots)
+                              - {{ var('source_stale_after_days', 3) }} as is_fresh
     from snapshots
     group by source
 ),
@@ -86,7 +92,7 @@ select
     lc.first_seen_date,
     lc.last_seen_date,
     lc.days_seen,
-    lc.last_seen_date = lr.max_date                as is_active,
+    lc.last_seen_date = lr.max_date and lr.is_fresh as is_active,
     l.has_details,
     l.matched_keywords
 from latest l

@@ -33,6 +33,11 @@ def build_summary() -> str:
                 select skill, jobs_requiring_skill, pct_of_jobs from marts.agg_skill_demand_daily
                 where snapshot_date = {LATEST} order by 2 desc, 1 limit 10
             """)
+            sources = fetch(cur, """
+                select source, max(snapshot_date),
+                       (select max(snapshot_date) from intermediate.int_job_snapshots) - max(snapshot_date)
+                from intermediate.int_job_snapshots group by 1 order by 1
+            """)
     finally:
         conn.close()
 
@@ -42,6 +47,8 @@ def build_summary() -> str:
         "",
         f"- Active postings found: **{active}**, of which Data/AI roles: **{active_data_ai}**",
         f"- Data/AI postings seen since tracking started: **{all_time_data_ai}**",
+        *[f"- Source **{src}**: last successful run {last}"
+          + (f" ⚠️ {lag} days behind" if lag else " ✅") for src, last, lag in sources],
         "",
         "| Role family | Active jobs |",
         "|---|---|",

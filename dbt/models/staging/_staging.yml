@@ -23,11 +23,17 @@ models:
           - accepted_values:
               arguments:
                 values: ['onsite', 'remote', 'hybrid']
+              # a new label from the site is worth a warning, not worth blocking the
+              # daily publish (2026-11-27: TopDev added "Từ xa, Trực tiếp")
+              config:
+                severity: warn
       - name: salary_currency
         data_tests:
           - accepted_values:
               arguments:
                 values: ['VND', 'USD']
+              config:
+                severity: warn
       - name: experience_years_min
         description: Minimum years required; 0 when "Không yêu cầu" (not required).
 
@@ -53,8 +59,14 @@ models:
           - accepted_values:
               arguments:
                 values: ['onsite', 'remote', 'hybrid']
+              # a new label from the site is worth a warning, not worth blocking the
+              # daily publish (2026-11-27: TopDev added "Từ xa, Trực tiếp")
+              config:
+                severity: warn
       - name: salary_currency
         data_tests:
           - accepted_values:
               arguments:
                 values: ['VND', 'USD']
+              config:
+                severity: warn

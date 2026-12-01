@@ -25,6 +25,19 @@ RELEVANT_TITLE_RE = re.compile(
 )
 
 
+LANGUAGE_LINKS = {"tiếng việt", "english"}
+
+
+def is_search_result_page(html: str) -> bool:
+    """A real result page always states its count ("9 việc làm"), even when it is 0.
+
+    When CareerLink throttles a client it serves an empty shell (title "CareerLink",
+    no count) whose only job-like link is the language switcher ("Tiếng Việt").
+    Counting links would mistake that shell for "1 job".
+    """
+    return parse_total(html) is not None
+
+
 def clean_title(text: str) -> str:
     return NEW_BADGE_RE.sub("", " ".join(text.split()))
 
@@ -43,6 +56,8 @@ def parse_job_links(html: str) -> dict[int, tuple[str, str]]:
             continue
         job_id = int(match.group(1))
         title = clean_title(a.get_text(" "))
+        if title.lower() in LANGUAGE_LINKS:   # language switcher, not a job
+            continue
         # the same job is often linked twice (logo + title): keep the link with text
         if job_id not in jobs or (title and not jobs[job_id][1]):
             jobs[job_id] = (a["href"], title)

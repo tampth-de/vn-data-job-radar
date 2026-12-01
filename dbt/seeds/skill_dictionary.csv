@@ -110,3 +110,11 @@ erp,erp,business,false
 microsoft 365,microsoft 365,business,false
 logistics / warehouse / transportation,logistics,business,false
 phát triển phần mềm,software development,other,false
+c/c++,c/c++,language,true
+c++,c/c++,language,true
+django,django,web,true
+fastapi,fastapi,web,true
+flask,flask,web,true
+problem solving skill,problem solving,soft_skill,false
+problem solving,problem solving,soft_skill,false
+research,research,other,false

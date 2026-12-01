@@ -27,7 +27,13 @@ from pathlib import Path
 import httpx
 
 from ingestion import common
-from ingestion.careerlink.parse import extract_job_posting, looks_relevant, parse_job_links, parse_total
+from ingestion.careerlink.parse import (
+    extract_job_posting,
+    is_search_result_page,
+    looks_relevant,
+    parse_job_links,
+    parse_total,
+)
 
 SOURCE = "careerlink"
 BASE_URL = "https://www.careerlink.vn"
@@ -66,6 +72,12 @@ def search_keyword(client: httpx.Client, keyword: str) -> list[tuple[str, dict[i
     while page <= MAX_PAGES:
         params = {"keyword": keyword, **({"page": page} if page > 1 else {})}
         html = common.get_with_retries(client, BASE_URL + SEARCH_PATH, params=params).text
+        if not is_search_result_page(html):
+            # Throttled or blocked: stop at once. Since the first keyword's first page is
+            # also the first request of the run, a blocked day costs the site 1 request.
+            raise common.SourceUnavailable(
+                f"CareerLink served a page without search results for {keyword!r} (page {page}): "
+                "throttled/blocked or layout changed; keeping the previous partition")
         jobs = parse_job_links(html)
         if page == 1:
             total = parse_total(html) or len(jobs)
@@ -141,10 +153,10 @@ def run(run_date: date | None = None, raw_root: Path | None = None) -> dict:
             per_keyword[keyword] = {"pages": len(pages), "jobs": len(found)}
 
         if not listed:
-            # every search page came back as an empty shell: we are being throttled
-            # (or the layout changed). Stop before touching anything.
+            # valid result pages, but no job for any keyword: suspicious enough to keep
+            # the previous partition rather than record a market with zero jobs
             raise common.SourceUnavailable(
-                "CareerLink search pages contained no jobs (throttled or layout changed); "
+                "CareerLink search pages listed no jobs for any keyword; "
                 "keeping the previous partition and fetching no job pages")
 
         known = known_job_ids(jobs_dir)

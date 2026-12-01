@@ -92,10 +92,18 @@ jobs:
         run: python -m ingestion.topdev.fetch_jobs
 
       # ~10 search pages + new job pages only (5 s apart, capped, stops if throttled)
+      # CareerLink serves empty pages to GitHub-hosted runners on many days (it filters
+      # cloud traffic). The scraper then stops after ONE request and keeps the previous
+      # data; this is expected, so it is a warning, not a red run e-mailed every day.
       - name: Ingest CareerLink
         if: ${{ !cancelled() && steps.tests.outcome == 'success' && contains(env.SOURCES, 'careerlink') }}
         timeout-minutes: 15
-        run: python -m ingestion.careerlink.fetch_jobs
+        continue-on-error: true
+        run: |
+          python -m ingestion.careerlink.fetch_jobs || {
+            echo "::warning title=CareerLink unavailable::No usable search results today (blocked or throttled). Previous data kept."
+            exit 1
+          }
 
       # ITviec is NOT scheduled: its Terms (2.2) forbid retrieving/downloading content
       # beyond reasonable personal use without written consent, and it blocks cloud IPs.

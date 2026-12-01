@@ -252,7 +252,12 @@
     a.href = SOURCE_SITES[s.source] || "#";
     a.textContent = SOURCE_NAMES[s.source] || s.source;
     list.appendChild(a);
-    list.appendChild(document.createTextNode(" (since " + s.since + ")"));
+    var note = " (since " + s.since;
+    // a source that stopped updating is said so, and its postings no longer count as active
+    var lagDays = (Date.parse(span.last_day) - Date.parse(s.last_run)) / 86400000;
+    if (lagDays > 3) note += "; not updated since " + s.last_run + ", so its postings are left out of today's counts";
+    else if (s.last_run !== span.last_day) note += "; last updated " + s.last_run;
+    list.appendChild(document.createTextNode(note + ")"));
   });
   var footer = document.getElementById("footer");
   footer.textContent = "Data © the original job boards and employers; aggregated statistics only. " +

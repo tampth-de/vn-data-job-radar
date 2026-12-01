@@ -1,8 +1,12 @@
--- Singular test: the most recent scraper run of EACH source must look healthy.
---   * it found at least `min_daily_jobs` unique jobs (a sudden drop usually means the
---     site changed its API/HTML, or we got blocked)
---   * optionally (daily pipeline only) it is not older than `max_data_age_days`
--- Thresholds are dbt vars so CI (tiny fixture data) and production can differ:
+-- Singular test (ERROR: blocks publishing): the data itself must be trustworthy.
+--   * every source's latest committed run found at least `min_daily_jobs` unique jobs
+--     (a sudden drop usually means the site changed or blocked us; scrapers already
+--     refuse to commit empty runs, this is the second line of defence)
+--   * daily pipeline only: at least ONE source ran within `max_data_age_days`
+--     (if every source is stale, the whole pipeline is down)
+-- One source being stale is only a warning (assert_each_source_is_fresh): the others
+-- keep the site up to date, and its jobs stop counting as active after
+-- `source_stale_after_days` (see fct_job_postings).
 --   dbt build --vars '{min_daily_jobs: 10, max_data_age_days: 2}'
 
 {% set min_jobs = var('min_daily_jobs', 1) %}
@@ -15,18 +19,14 @@ with latest as (
     order by source, dt desc
 )
 
-select
-    source,
-    dt,
-    unique_jobs,
-    case
-        when unique_jobs < {{ min_jobs }} then 'too few jobs: ' || unique_jobs || ' < {{ min_jobs }}'
-        {% if max_age is not none %}
-        when dt < current_date - {{ max_age }} then 'stale: last run on ' || dt
-        {% endif %}
-    end as problem
+select source, dt, 'too few jobs: ' || unique_jobs || ' < {{ min_jobs }}' as problem
 from latest
 where unique_jobs < {{ min_jobs }}
+
 {% if max_age is not none %}
-   or dt < current_date - {{ max_age }}
+union all
+
+select 'all sources', max(dt), 'stale: no source ran since ' || max(dt) as problem
+from latest
+having max(dt) < current_date - {{ max_age }}
 {% endif %}

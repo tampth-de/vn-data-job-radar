@@ -71,7 +71,8 @@ def collect() -> dict:
                 where is_data_ai_role and first_seen_date > greatest(d0, d1 - 7)
             """)[0]["n"]
             sources = fetch(cur, f"""
-                select source, count(*) filter (where {ACTIVE}) as active, min(first_seen_date) as since
+                select source, count(*) filter (where {ACTIVE}) as active,
+                       min(first_seen_date) as since, max(last_seen_date) as last_run
                 from marts.fct_job_postings group by 1 order by since, 1
             """)
             daily = fetch(cur, """

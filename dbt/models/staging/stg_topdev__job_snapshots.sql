@@ -36,10 +36,14 @@ parsed as (
             (select max(m[1]::int) from regexp_matches(coalesce(payload ->> 'experiences_str', ''), '(\d+)', 'g') m)
         end                                                  as experience_years_max,
 
-        -- work mode: "Trực tiếp" = on site, "Từ xa" = remote
-        case payload ->> 'job_types_str'
-            when 'Trực tiếp' then 'onsite'
-            when 'Từ xa' then 'remote'
+        -- work mode: "Trực tiếp" = on site, "Từ xa" = remote, both listed = hybrid
+        -- (seen from 2026-11-27: "Từ xa, Trực tiếp"). Anything else is kept as-is so the
+        -- accepted_values test flags it.
+        case
+            when payload ->> 'job_types_str' ilike '%từ xa%'
+             and payload ->> 'job_types_str' ilike '%trực tiếp%' then 'hybrid'
+            when payload ->> 'job_types_str' = 'Trực tiếp' then 'onsite'
+            when payload ->> 'job_types_str' = 'Từ xa' then 'remote'
             else lower(payload ->> 'job_types_str')
         end                                                  as work_mode,
 

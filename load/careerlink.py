@@ -18,7 +18,7 @@ from pathlib import Path
 
 from psycopg2.extras import Json, execute_values
 
-from ingestion.careerlink.parse import parse_job_links
+from ingestion.careerlink.parse import is_search_result_page, parse_job_links
 from ingestion.common import RAW_ROOT, setup_logging
 from load.db import connect
 
@@ -59,13 +59,23 @@ create table if not exists raw.ingestion_runs (
 log = logging.getLogger(__name__)
 
 
-def read_listing_partition(partition_dir: Path) -> list[tuple]:
-    rows = []
+def read_listing_partition(partition_dir: Path) -> tuple[list[tuple], int]:
+    """Return (rows, pages_skipped).
+
+    Pages that are not real result pages (the empty shells CareerLink serves when it
+    throttles a client, kept in bronze as received) are skipped: they do not say that
+    the jobs disappeared, only that we could not see them that day.
+    """
+    rows, skipped = [], 0
     for file in sorted(partition_dir.glob("keyword=*/page_*.html")):
+        html = file.read_text(encoding="utf-8")
+        if not is_search_result_page(html):
+            skipped += 1
+            continue
         keyword = file.parent.name.removeprefix("keyword=")
-        for job_id, (path, title) in parse_job_links(file.read_text(encoding="utf-8")).items():
+        for job_id, (path, title) in parse_job_links(html).items():
             rows.append((keyword, job_id, title or None, path, file.relative_to(partition_dir.parent).as_posix()))
-    return rows
+    return rows, skipped
 
 
 def load(raw_root: Path | None = None) -> dict:
@@ -85,10 +95,15 @@ def load(raw_root: Path | None = None) -> dict:
             if not (partition_dir.is_dir() and match):
                 continue
             dt = match.group(1)
-            rows = read_listing_partition(partition_dir)
+            rows, skipped = read_listing_partition(partition_dir)
             manifest_file = partition_dir / "_manifest.json"
             with conn, conn.cursor() as cur:  # one transaction per day
                 cur.execute("delete from raw.careerlink_listings where dt = %s", (dt,))
+                cur.execute("delete from raw.ingestion_runs where source = %s and dt = %s", (SOURCE, dt))
+                if not rows:
+                    # a day made only of throttled shells is not an observation at all
+                    log.warning("careerlink dt=%s: %d page(s) without search results, day skipped", dt, skipped)
+                    continue
                 execute_values(
                     cur,
                     "insert into raw.careerlink_listings (dt, keyword, job_id, listing_title, job_path, source_file)"
