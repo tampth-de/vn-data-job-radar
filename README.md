@@ -4,13 +4,15 @@
 [![Daily ingest](https://github.com/tampth-de/vn-data-job-radar/actions/workflows/daily_ingest.yml/badge.svg)](https://github.com/tampth-de/vn-data-job-radar/actions/workflows/daily_ingest.yml)
 
 **Live dashboard: [tampth-de.github.io/vn-data-job-radar](https://tampth-de.github.io/vn-data-job-radar/)**
-(rebuilt every morning; aggregates only)
+(rebuilt every morning; aggregates only; English / Tiếng Việt)
+
+[![Public dashboard](docs/img/site-overview.png)](https://tampth-de.github.io/vn-data-job-radar/)
 
 An end-to-end batch data pipeline that tracks the Data & AI job market in Vietnam:
 which skills are in demand, how salaries vary by seniority and city, and how the
 market changes week over week.
 
-> **Status:** 🚧 Work in progress. See the [Roadmap](#roadmap).
+> **Status:** running daily since 2026-11-15 on two sources. See the [Roadmap](#roadmap).
 
 ## Questions this project answers
 
@@ -40,7 +42,8 @@ marts.*         fct_job_postings, dim_job_history, bridge_job_skills, agg_skill_
 Metabase dashboards (local, defined in code)  ·  public static page (GitHub Pages, aggregates only)
 ```
 
-Runtime: PostgreSQL 17 + Metabase in Docker Compose · Transformations: dbt Core · Tests: pytest + dbt tests
+Orchestration: GitHub Actions (cloud ingestion + publish) · Apache Airflow 3 (local warehouse refresh) ·
+Runtime: PostgreSQL 17 + Metabase + Airflow in Docker Compose · Transformations: dbt Core · Tests: pytest + dbt tests
 
 ## Data model
 
@@ -90,6 +93,39 @@ passes, and GitHub Actions deploys it to Pages. Only **aggregates** leave the wa
 job link ever appears in the page. Charts follow one set of rules: single-hue bars with
 values at the tip, hairline grids, a crosshair tooltip on the time series, a table
 view under every chart, a selected dark palette, and a layout that fits a 390px phone.
+The page is bilingual (English / Tiếng Việt), generates its headline insights from the
+data, and counts a posting as active on every day between its first and last sighting,
+so a day a site could not be scraped does not show up as a market drop.
+
+<details><summary>Dark mode</summary>
+
+![Public dashboard, dark mode](docs/img/site-dark.png)
+
+</details>
+
+## Orchestration (Apache Airflow)
+
+Scraping stays in GitHub Actions (cloud runners, no machine needs to be on). Locally,
+an Airflow 3 DAG ([orchestration/dags/job_radar_daily.py](orchestration/dags/job_radar_daily.py))
+keeps the warehouse, Metabase and a site preview in sync with the data repo:
+
+```
+sync_raw_data → has_new_data? → load_topdev ─┐
+                                load_careerlink ─┴→ dbt_build → build_site_preview
+                                                              → refresh_metabase
+```
+
+- Runs every 3 hours (GitHub's schedule often starts hours late); a **short-circuit**
+  skips the rebuild when the data repo has no new commit (manual runs always rebuild).
+- `dbt_build` is the quality gate: a failing test stops the downstream refresh.
+- Every task is idempotent, with 2 retries. Pulls use a **read-only** deploy key scoped
+  to the data repo; the project runs in its own virtualenv inside the image, so its
+  dependencies never clash with Airflow's.
+
+```bash
+ssh-keygen -t ed25519 -N "" -f secrets/data_repo_readonly_key   # add the .pub as a read-only deploy key
+docker compose --profile orchestration up -d --build             # Airflow UI on http://localhost:8080
+```
 
 ## Local dashboards (Metabase)
 
@@ -194,7 +230,7 @@ masked salary ranges, skill normalization).
 
 | Layer | Tests |
 |---|---|
-| Python | 23 unit tests (paging, retries, idempotency, HTML/JSON-LD parsing, title pre-filter, request cap, circuit breaker), 14 end-to-end tests across both sources (incl. duplicate, near-miss and anonymous-employer cases) |
+| Python | 26 unit tests (paging, retries, idempotency, HTML/JSON-LD parsing, title pre-filter, request cap, circuit breaker, throttled-page detection), 15 end-to-end tests across both sources (incl. duplicate, near-miss and anonymous-employer cases) |
 | dbt | not-null / unique / accepted values / relationships, custom `unique_combination`, masked-salary macro test, SCD2 no-overlap test, one-job-per-source-per-posting test, ingestion health check, warning for uncategorized skills |
 
 ## Roadmap
@@ -213,5 +249,5 @@ masked salary ranges, skill normalization).
 - [x] Second source: CareerLink (JSON-LD, exact salaries, skills from descriptions), after reviewing 9 boards
 - [x] Cross-source deduplication (normalized company + title similarity, one-to-one matching, `posting_key`)
 - [x] Public dashboard on GitHub Pages, rebuilt daily (aggregates only)
-- [ ] Dashboard screenshots in this README once 2+ weeks of history exist
-- [ ] Airflow orchestration
+- [x] Dashboard screenshots in this README
+- [x] Airflow orchestration (local DAG: sync → load → dbt → dashboards)

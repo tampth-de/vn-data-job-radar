@@ -46,5 +46,42 @@ services:
       retries: 30
     restart: unless-stopped
 
+  # Optional: start with  docker compose --profile orchestration up -d  (needs ~2 GB RAM)
+  airflow:
+    profiles: ["orchestration"]
+    build:
+      context: .
+      dockerfile: docker/airflow/Dockerfile
+    image: radar-airflow:3.3.2
+    container_name: radar-airflow
+    command: standalone
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/radar/orchestration/dags
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: Asia/Ho_Chi_Minh
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${WAREHOUSE_USER:-radar}:${WAREHOUSE_PASSWORD:-radar}@warehouse:5432/airflow
+      # local only (bound to 127.0.0.1 below): open the UI without a login
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+      RADAR_HOME: /opt/radar
+      DATA_REPO_SSH: git@github.com:${DATA_REPO:-tampth-de/vn-data-job-radar-data}.git
+      WAREHOUSE_HOST: warehouse
+      WAREHOUSE_PORT: "5432"
+      WAREHOUSE_USER: ${WAREHOUSE_USER:-radar}
+      WAREHOUSE_PASSWORD: ${WAREHOUSE_PASSWORD:-radar}
+      WAREHOUSE_DB: ${WAREHOUSE_DB:-radar}
+      METABASE_URL: http://dashboard:3000
+      METABASE_ADMIN_EMAIL: ${METABASE_ADMIN_EMAIL:-admin@radar.local}
+      METABASE_ADMIN_PASSWORD: ${METABASE_ADMIN_PASSWORD:-}
+      PYTHONIOENCODING: utf-8
+    volumes:
+      - ./:/opt/radar
+      - ./secrets/data_repo_readonly_key:/run/secrets/data_repo_key:ro
+    ports:
+      - "127.0.0.1:8080:8080"   # http://localhost:8080
+    depends_on:
+      warehouse:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   warehouse-data:

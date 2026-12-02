@@ -75,16 +75,55 @@ def collect() -> dict:
                        min(first_seen_date) as since, max(last_seen_date) as last_run
                 from marts.fct_job_postings group by 1 order by since, 1
             """)
+            # Active postings on each day = postings with first_seen <= day <= last_seen.
+            # Counting snapshot rows instead would make the curve jump whenever a source
+            # could not be scraped that day (CareerLink is sometimes throttled): the
+            # interval method measures the market, not our scraping luck.
             daily = fetch(cur, """
-                select snapshot_date as day, source, count(distinct posting_key) as postings
-                from intermediate.int_job_snapshots_classified
-                where is_data_ai_role group by 1, 2 order by 1, 2
+                with days as (
+                    select generate_series(min(first_seen_date), max(last_seen_date), interval '1 day')::date as day
+                    from marts.fct_job_postings
+                )
+                select d.day, f.source, count(distinct f.posting_key) as postings
+                from days d
+                join marts.fct_job_postings f
+                  on f.first_seen_date <= d.day and f.last_seen_date >= d.day
+                where f.is_data_ai_role
+                group by 1, 2 order by 1, 2
             """)
             daily_total = fetch(cur, """
-                select snapshot_date as day, count(distinct posting_key) as postings
-                from intermediate.int_job_snapshots_classified
-                where is_data_ai_role group by 1 order by 1
+                with days as (
+                    select generate_series(min(first_seen_date), max(last_seen_date), interval '1 day')::date as day
+                    from marts.fct_job_postings
+                )
+                select d.day, count(distinct f.posting_key) as postings
+                from days d
+                join marts.fct_job_postings f
+                  on f.first_seen_date <= d.day and f.last_seen_date >= d.day
+                where f.is_data_ai_role
+                group by 1 order by 1
             """)
+            # postings appearing for the first time each day; a source's first tracking
+            # day is left out (it is the backlog already online, not new demand)
+            new_per_day = fetch(cur, """
+                with source_start as (
+                    select source, min(first_seen_date) as first_day
+                    from marts.fct_job_postings group by 1
+                ),
+                firsts as (
+                    select f.posting_key, min(f.first_seen_date) as first_seen
+                    from marts.fct_job_postings f
+                    join source_start s using (source)
+                    where f.is_data_ai_role and f.first_seen_date > s.first_day
+                    group by 1
+                )
+                select first_seen as day, count(*) as postings from firsts group by 1 order by 1
+            """)
+            salary_coverage = fetch(cur, f"""
+                select round(100.0 * count(distinct posting_key) filter (where salary_max_high_vnd is not null)
+                             / nullif(count(distinct posting_key), 0)) as pct_with_salary
+                from marts.fct_job_postings where {ACTIVE}
+            """)[0]["pct_with_salary"]
             skills = fetch(cur, f"""
                 select skill, skill_category as category, jobs_requiring_skill as postings, pct_of_jobs as pct
                 from marts.agg_skill_demand_daily
@@ -139,6 +178,7 @@ def collect() -> dict:
         conn.close()
 
     headline["new_last_7_days"] = new_7d
+    headline["pct_with_salary"] = salary_coverage
     for row in experience:
         row.pop("sort_key", None)
     return {
@@ -149,6 +189,7 @@ def collect() -> dict:
         "sources": sources,
         "daily": daily,
         "daily_total": daily_total,
+        "new_per_day": new_per_day,
         "skills": skills,
         "skill_categories": categories,
         "roles": roles,

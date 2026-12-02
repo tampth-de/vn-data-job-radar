@@ -24,3 +24,6 @@ logs/
 .DS_Store
 Thumbs.db
 .idea/
+
+# Local secrets (read-only deploy key for the Airflow container)
+secrets/

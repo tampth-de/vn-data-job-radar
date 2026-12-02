@@ -5,19 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vietnam Data/AI Job Radar</title>
 <meta name="description" content="Daily snapshot of the Data and AI job market in Vietnam: skills in demand, roles, salaries and locations. Aggregated from public job listings.">
+<meta property="og:title" content="Vietnam Data/AI Job Radar">
+<meta property="og:description" content="What the Data & AI job market in Vietnam asks for today, rebuilt every morning from public job listings.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%231c5cab'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='white' stroke-width='2' opacity='.6'/%3E%3Cpath d='M16 16 L27 9' stroke='white' stroke-width='2.5' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='white'/%3E%3C/svg%3E">
 <style>
   :root {
     color-scheme: light;
-    --page: #f9f9f7;
+    --page: #f4f5f7;
     --surface: #fcfcfb;
+    --surface-2: #f4f4f1;
     --text-primary: #0b0b0b;
     --text-secondary: #52514e;
     --text-muted: #898781;
     --grid: #e1e0d9;
     --axis: #c3c2b7;
-    --border: rgba(11, 11, 11, 0.10);
+    --border: rgba(11, 11, 11, 0.08);
+    --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 24px rgba(16, 24, 40, 0.05);
     --series-1: #2a78d6;
     --series-2: #eb6834;
+    --series-3: #1baf7a;
+    --accent-wash: rgba(42, 120, 214, 0.10);
+    --accent-ink: #1c5cab;
+    --good: #0ca30c;
+    --warning: #fab219;
+    --hero-1: #0d366b;
+    --hero-2: #1c5cab;
+    --hero-3: #2a78d6;
     --hover-wash: rgba(11, 11, 11, 0.04);
   }
   @media (prefers-color-scheme: dark) {
@@ -25,14 +38,22 @@
       color-scheme: dark;
       --page: #0d0d0d;
       --surface: #1a1a19;
+      --surface-2: #222220;
       --text-primary: #f0efec;
       --text-secondary: #c3c2b7;
       --text-muted: #898781;
       --grid: #2c2c2a;
       --axis: #383835;
-      --border: rgba(255, 255, 255, 0.10);
+      --border: rgba(255, 255, 255, 0.08);
+      --shadow: none;
       --series-1: #3987e5;
       --series-2: #d95926;
+      --series-3: #199e70;
+      --accent-wash: rgba(57, 135, 229, 0.16);
+      --accent-ink: #86b6ef;
+      --hero-1: #071224;
+      --hero-2: #0d2a52;
+      --hero-3: #184f95;
       --hover-wash: rgba(255, 255, 255, 0.05);
     }
   }
@@ -40,275 +61,738 @@
     color-scheme: dark;
     --page: #0d0d0d;
     --surface: #1a1a19;
+    --surface-2: #222220;
     --text-primary: #f0efec;
     --text-secondary: #c3c2b7;
     --text-muted: #898781;
     --grid: #2c2c2a;
     --axis: #383835;
-    --border: rgba(255, 255, 255, 0.10);
+    --border: rgba(255, 255, 255, 0.08);
+    --shadow: none;
     --series-1: #3987e5;
     --series-2: #d95926;
+    --series-3: #199e70;
+    --accent-wash: rgba(57, 135, 229, 0.16);
+    --accent-ink: #86b6ef;
+    --hero-1: #071224;
+    --hero-2: #0d2a52;
+    --hero-3: #184f95;
     --hover-wash: rgba(255, 255, 255, 0.05);
   }
 
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 72px; }
   body {
     margin: 0;
     background: var(--page);
     color: var(--text-primary);
-    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
-  a { color: var(--series-1); }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; }
+  a { color: var(--accent-ink); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+  svg.icon { width: 18px; height: 18px; flex: none; }
 
-  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-start; justify-content: space-between; }
-  h1 { font-size: 26px; line-height: 1.2; margin: 0 0 4px; letter-spacing: -0.01em; }
-  .lede { color: var(--text-secondary); margin: 0; max-width: 62ch; }
-  .meta { color: var(--text-muted); font-size: 13px; margin-top: 8px; }
-  .theme-toggle {
+  /* ---------- top navigation ---------- */
+  .topnav {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    backdrop-filter: saturate(160%) blur(12px);
+    -webkit-backdrop-filter: saturate(160%) blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topnav .wrap { display: flex; align-items: center; gap: 16px; height: 56px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; text-decoration: none; color: var(--text-primary); white-space: nowrap; }
+  .brand svg { width: 26px; height: 26px; }
+  .navlinks { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+  .navlinks::-webkit-scrollbar { display: none; }
+  .navlinks a {
+    color: var(--text-secondary); text-decoration: none; font-size: 14px;
+    padding: 6px 10px; border-radius: 8px; white-space: nowrap;
+  }
+  .navlinks a:hover, .navlinks a.active { background: var(--hover-wash); color: var(--text-primary); }
+  .controls { display: flex; gap: 6px; }
+  .btn {
     font: inherit; font-size: 13px; color: var(--text-secondary);
     background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
-    padding: 6px 10px; cursor: pointer;
+    height: 32px; min-width: 32px; padding: 0 10px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   }
-  .theme-toggle:hover { background: var(--hover-wash); }
+  .btn:hover { background: var(--hover-wash); color: var(--text-primary); }
+  @media (max-width: 760px) {
+    .brand .brand-text { display: none; }
+  }
 
+  /* ---------- hero ---------- */
+  .hero {
+    background:
+      radial-gradient(1200px 400px at 85% -10%, rgba(255,255,255,0.14), transparent 60%),
+      linear-gradient(135deg, var(--hero-1) 0%, var(--hero-2) 55%, var(--hero-3) 100%);
+    color: #ffffff;
+    position: relative; overflow: hidden;
+  }
+  .hero::after {     /* faint radar rings */
+    content: ""; position: absolute; right: -140px; top: -140px; width: 520px; height: 520px; border-radius: 50%;
+    background: repeating-radial-gradient(circle, rgba(255,255,255,0.07) 0 1px, transparent 1px 64px);
+    pointer-events: none;
+  }
+  .hero .wrap {
+    position: relative; z-index: 1;
+    display: grid; gap: 28px; padding-top: 44px; padding-bottom: 44px;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: center;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 13px;
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18);
+    padding: 4px 12px; border-radius: 999px;
+  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #7ee2a8; box-shadow: 0 0 0 3px rgba(126,226,168,0.25); }
+  .hero h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.08; margin: 16px 0 12px; letter-spacing: -0.02em; font-weight: 700; }
+  .hero p.lede { font-size: 17px; margin: 0; color: rgba(255,255,255,0.86); max-width: 56ch; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 13px;
+    background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.16);
+    padding: 3px 10px; border-radius: 999px; color: #ffffff; text-decoration: none;
+  }
+  .chip .status { width: 7px; height: 7px; border-radius: 50%; }
+  .hero-card {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 18px; padding: 22px 22px 16px;
+  }
+  .hero-card .label { color: rgba(255,255,255,0.8); font-size: 14px; }
+  .hero-number { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .hero-number .value { font-size: 64px; font-weight: 650; line-height: 1.05; letter-spacing: -0.03em; }
+  .delta { font-size: 13px; background: rgba(255,255,255,0.14); padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+  .hero-card .sub { color: rgba(255,255,255,0.72); font-size: 13px; margin-top: 2px; }
+  .spark { width: 100%; height: 64px; margin-top: 12px; display: block; }
+  @media (max-width: 860px) {
+    .hero .wrap { grid-template-columns: 1fr; padding-top: 32px; padding-bottom: 32px; }
+  }
+
+  /* ---------- cards & layout ---------- */
+  main { padding: 24px 0 56px; }
   .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px 18px 14px;
-    min-width: 0;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    box-shadow: var(--shadow); padding: 20px; min-width: 0;
   }
-  .headline { display: grid; gap: 12px; margin: 24px 0 12px;
-    grid-template-columns: minmax(0, 1.3fr) repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
-  .hero .value { font-size: 56px; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; }
-  .tile .value { font-size: 28px; font-weight: 600; line-height: 1.2; }
-  .label { color: var(--text-secondary); font-size: 13px; }
-  .hint { color: var(--text-muted); font-size: 12px; margin-top: 2px; }
-  @media (max-width: 720px) {
-    .headline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .hero { grid-column: 1 / -1; }
+  .kpis { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: -46px; position: relative; z-index: 2; }
+  .kpi { display: flex; gap: 14px; align-items: flex-start; }
+  .kpi .ico {
+    width: 40px; height: 40px; border-radius: 12px; flex: none;
+    display: grid; place-items: center; background: var(--accent-wash); color: var(--accent-ink);
   }
+  .kpi .label { color: var(--text-secondary); font-size: 13px; line-height: 1.35; }
+  .kpi .value { font-size: 28px; font-weight: 650; line-height: 1.2; margin-top: 2px; }
+  .kpi .hint { color: var(--text-muted); font-size: 12px; }
+  @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 420px) { .kpi .ico { display: none; } }
 
-  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
-  .wide { grid-column: 1 / -1; }
-  h2 { font-size: 15px; margin: 0; font-weight: 600; }
-  .sub { color: var(--text-secondary); font-size: 13px; margin: 2px 0 12px; }
+  .insights { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); margin-top: 12px; }
+  .insight { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; }
+  .insight .ico { color: var(--accent-ink); margin-top: 2px; }
+  .insight p { margin: 0; font-size: 14px; color: var(--text-secondary); }
+  .insight strong { color: var(--text-primary); font-weight: 650; }
+
+  section.block { margin-top: 44px; }
+  .block-head { display: flex; gap: 14px; align-items: baseline; margin-bottom: 14px; }
+  .eyebrow { font-size: 12px; font-weight: 650; color: var(--accent-ink); letter-spacing: 0.08em; }
+  .block-head h2 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  .block-head p { margin: 2px 0 0; color: var(--text-secondary); font-size: 14px; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); }
+  .grid.wide-left { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  @media (max-width: 900px) { .grid.wide-left { grid-template-columns: 1fr; } }
+
+  .card h3 { font-size: 15px; margin: 0; font-weight: 650; }
+  .card .desc { color: var(--text-secondary); font-size: 13px; margin: 3px 0 14px; }
   .chart { position: relative; width: 100%; }
   details { margin-top: 10px; font-size: 13px; }
-  summary { color: var(--text-secondary); cursor: pointer; width: fit-content; }
+  summary { color: var(--text-muted); cursor: pointer; width: fit-content; list-style: none; }
+  summary::before { content: "▸ "; }
+  details[open] summary::before { content: "▾ "; }
+  summary:hover { color: var(--text-secondary); }
   table { border-collapse: collapse; width: 100%; margin-top: 8px; }
-  th, td { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--grid); }
+  th, td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--grid); }
   th { color: var(--text-secondary); font-weight: 600; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; padding-right: 0; }
   .table-scroll { overflow-x: auto; }
 
-  section.notes { margin-top: 28px; color: var(--text-secondary); font-size: 14px; }
-  section.notes h2 { color: var(--text-primary); margin-bottom: 6px; }
-  section.notes ul { padding-left: 18px; margin: 6px 0; }
-  footer { margin-top: 24px; color: var(--text-muted); font-size: 13px; }
+  /* segmented bar (one whole split into parts) */
+  .segbar { display: flex; gap: 2px; height: 28px; margin: 6px 0 12px; }
+  .segbar .part {
+    border-radius: 4px; color: #ffffff; font-size: 12px; font-weight: 600;
+    display: flex; align-items: center; padding-left: 8px; overflow: hidden; white-space: nowrap; min-width: 4px;
+  }
+  .seglegend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--text-secondary); }
+  .seglegend span.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .seglegend b { color: var(--text-primary); font-weight: 600; }
+
+  /* method */
+  .steps { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); counter-reset: step; }
+  .step { position: relative; }
+  .step .num {
+    width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 650;
+    background: var(--accent-wash); color: var(--accent-ink); margin-bottom: 10px;
+  }
+  .step h3 { margin-bottom: 4px; }
+  .step p { margin: 0; font-size: 13px; color: var(--text-secondary); }
+  @media (max-width: 900px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .steps { grid-template-columns: 1fr; } }
+  .principles { margin: 0; padding-left: 18px; color: var(--text-secondary); font-size: 14px; }
+  .principles li { margin: 6px 0; }
+  .stack { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .stack span {
+    font-size: 12px; padding: 3px 10px; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text-secondary);
+  }
+  .cta {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; font-weight: 600; text-decoration: none;
+    background: var(--text-primary); color: var(--surface); padding: 9px 16px; border-radius: 10px;
+  }
+  footer { border-top: 1px solid var(--border); color: var(--text-muted); font-size: 13px; padding: 24px 0 40px; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
+<nav class="topnav" aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Vietnam Data/AI Job Radar">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#1c5cab"/><circle cx="16" cy="16" r="9" fill="none" stroke="#fff" stroke-width="2" opacity=".55"/><path d="M16 16 L27 9" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="16" r="2.5" fill="#fff"/></svg>
+      <span class="brand-text">Job Radar</span>
+    </a>
+    <div class="navlinks">
+      <a href="#trends" data-i18n="nav_trends">Trends</a>
+      <a href="#skills" data-i18n="nav_skills">Skills</a>
+      <a href="#roles" data-i18n="nav_roles">Roles &amp; pay</a>
+      <a href="#places" data-i18n="nav_places">Places</a>
+      <a href="#method" data-i18n="nav_method">Method</a>
+    </div>
+    <div class="controls">
+      <button class="btn" id="lang-toggle" type="button" aria-label="Language">VI</button>
+      <button class="btn" id="theme-toggle" type="button" aria-label="Colour theme"></button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
     <div>
-      <h1>Vietnam Data/AI Job Radar</h1>
-      <p class="lede">What the Data &amp; AI job market in Vietnam is asking for today: roles, skills,
-        salaries and locations, rebuilt every morning from public job listings.</p>
-      <div class="meta" id="meta"></div>
+      <span class="pill"><span class="dot"></span><span id="updated"></span></span>
+      <h1 data-i18n="title">Vietnam Data/AI Job Radar</h1>
+      <p class="lede" data-i18n="lede">What the Data &amp; AI job market in Vietnam is asking for today: roles, skills, salaries and locations, rebuilt every morning from public job listings.</p>
+      <div class="chips" id="source-chips"></div>
     </div>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch colour theme">Theme: auto</button>
-  </header>
-
-  <div class="headline">
-    <div class="card hero">
-      <div class="label">Active Data/AI job postings</div>
-      <div class="value" id="hero-value">–</div>
-      <div class="hint" id="hero-hint"></div>
-    </div>
-    <div class="card tile"><div class="label">Companies hiring</div><div class="value" id="t-companies">–</div></div>
-    <div class="card tile"><div class="label">New in the last 7 days</div><div class="value" id="t-new">–</div></div>
-    <div class="card tile"><div class="label">Search results that are real Data/AI jobs</div><div class="value" id="t-relevant">–</div></div>
-    <div class="card tile"><div class="label">Days a closed posting stayed online (avg)</div><div class="value" id="t-days">–</div><div class="hint" id="t-days-hint"></div></div>
-  </div>
-
-  <div class="grid">
-    <div class="card wide">
-      <h2>Active Data/AI postings per day</h2>
-      <p class="sub">By source. An ad posted on both boards is counted once overall, and once in each source's line.</p>
-      <div class="chart" style="height: 260px"><canvas id="c-daily" role="img"></canvas></div>
-      <details><summary>Show table</summary><div class="table-scroll" id="t-daily"></div></details>
-    </div>
-
-    <div class="card">
-      <h2>Most requested skills</h2>
-      <p class="sub">Share of active Data/AI postings asking for each skill (latest day). Aliases merged: "pyspark" counts as Spark.</p>
-      <div class="chart" id="h-skills"><canvas id="c-skills" role="img"></canvas></div>
-      <details><summary>Show table</summary><div class="table-scroll" id="t-skills"></div></details>
-    </div>
-
-    <div class="card">
-      <h2>Roles</h2>
-      <p class="sub">Active postings by role family, classified from titles and the boards' own job categories.</p>
-      <div class="chart" id="h-roles"><canvas id="c-roles" role="img"></canvas></div>
-      <details><summary>Show table</summary><div class="table-scroll" id="t-roles"></div></details>
-
-      <h2 style="margin-top: 22px">Skill areas</h2>
-      <p class="sub">Postings asking for at least one skill in each area (latest day).</p>
-      <div class="chart" id="h-categories"><canvas id="c-categories" role="img"></canvas></div>
-      <details><summary>Show table</summary><div class="table-scroll" id="t-categories"></div></details>
-    </div>
-
-    <div class="card">
-      <h2>Salary range by role</h2>
-      <p class="sub">Average monthly range, million VND, over postings that show a salary. CareerLink shows exact
-        figures; TopDev masks them ("1*******" = 10–19.99M), so its ranges are the widest possible.</p>
-      <div class="chart" id="h-salary"><canvas id="c-salary" role="img"></canvas></div>
-      <details><summary>Show table</summary><div class="table-scroll" id="t-salary"></div></details>
-    </div>
-
-    <div class="card">
-      <h2>Where the jobs are</h2>
-      <p class="sub">Active postings by province (a posting listing two cities counts in both).</p>
-      <div class="chart" id="h-provinces"><canvas id="c-provinces" role="img"></canvas></div>
-      <details><summary>Show table</summary><div class="table-scroll" id="t-provinces"></div></details>
-    </div>
-
-    <div class="card">
-      <h2>Experience asked</h2>
-      <p class="sub">Minimum years of experience in active postings.</p>
-      <div class="chart" id="h-experience"><canvas id="c-experience" role="img"></canvas></div>
-      <details><summary>Show table</summary><div class="table-scroll" id="t-experience"></div></details>
-    </div>
-
-    <div class="card">
-      <h2>Work mode</h2>
-      <p class="sub">On site, remote or hybrid, as stated in the posting.</p>
-      <div class="chart" id="h-workmode"><canvas id="c-workmode" role="img"></canvas></div>
-      <details><summary>Show table</summary><div class="table-scroll" id="t-workmode"></div></details>
+    <div class="hero-card">
+      <div class="label" data-i18n="hero_label">Active Data/AI job postings</div>
+      <div class="hero-number"><span class="value" id="hero-value">–</span><span class="delta" id="hero-delta"></span></div>
+      <div class="sub" id="hero-sub"></div>
+      <svg class="spark" id="spark" viewBox="0 0 300 64" preserveAspectRatio="none" role="img"></svg>
     </div>
   </div>
+</header>
 
-  <section class="notes">
-    <h2>How this is made</h2>
-    <ul>
-      <li><strong>Sources:</strong> <span id="sources-list"></span>, collected once a day at a low request
-        rate after reviewing each site's robots.txt and terms of use. Only aggregates are published here:
-        no job titles, companies or links.</li>
-      <li><strong>What counts as Data/AI:</strong> keyword search on job boards is noisy (sales posts offering
-        "data có sẵn" match "data"), so each posting is classified from its title and the board's own job category.</li>
-      <li><strong>One ad, one count:</strong> the same ad on two boards is matched by normalized company name and title
-        similarity and counted once.</li>
-      <li><strong>Pipeline:</strong> Python ingestion → PostgreSQL → dbt (staging, intermediate, marts, 70 data tests) →
-        this page, rebuilt by GitHub Actions every morning. Code: <a id="repo-link" href="#">GitHub</a>.</li>
-    </ul>
-  </section>
+<main>
+  <div class="wrap">
+    <div class="kpis">
+      <div class="card kpi">
+        <div class="ico"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4"/></svg></div>
+        <div><div class="label" data-i18n="k_companies">Companies hiring</div><div class="value" id="k-companies">–</div></div>
+      </div>
+      <div class="card kpi">
+        <div class="ico"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg></div>
+        <div><div class="label" data-i18n="k_new">New in the last 7 days</div><div class="value" id="k-new">–</div></div>
+      </div>
+      <div class="card kpi">
+        <div class="ico"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg></div>
+        <div><div class="label" data-i18n="k_relevant">Search results that are real Data/AI jobs</div><div class="value" id="k-relevant">–</div></div>
+      </div>
+      <div class="card kpi">
+        <div class="ico"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+        <div><div class="label" data-i18n="k_days">Days a posting stays online (avg, closed ones)</div><div class="value" id="k-days">–</div><div class="hint" id="k-days-hint"></div></div>
+      </div>
+    </div>
 
-  <footer id="footer"></footer>
-</div>
+    <div class="insights" id="insights"></div>
 
+    <section class="block" id="trends">
+      <div class="block-head"><span class="eyebrow">01</span><div><h2 data-i18n="s_trends">Trends</h2><p data-i18n="s_trends_d">How many Data/AI postings are open, and how many new ones appear.</p></div></div>
+      <div class="grid wide-left">
+        <div class="card">
+          <h3 data-i18n="c_daily">Active postings per day, by source</h3>
+          <p class="desc" data-i18n="c_daily_d">A posting counts as active from the first to the last day it was seen, so a day a site could not be read does not look like a drop.</p>
+          <div class="chart" style="height: 260px"><canvas id="c-daily"></canvas></div>
+          <details><summary data-i18n="show_table">Show table</summary><div class="table-scroll" id="t-daily"></div></details>
+        </div>
+        <div class="card">
+          <h3 data-i18n="c_new">New postings per day</h3>
+          <p class="desc" data-i18n="c_new_d">First time a posting was seen. Each site's first tracking day is left out (that is backlog, not new demand).</p>
+          <div class="chart" style="height: 260px"><canvas id="c-new"></canvas></div>
+          <details><summary data-i18n="show_table">Show table</summary><div class="table-scroll" id="t-new"></div></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="skills">
+      <div class="block-head"><span class="eyebrow">02</span><div><h2 data-i18n="s_skills">Skills in demand</h2><p data-i18n="s_skills_d">Skill tags and skills named in job descriptions, with aliases merged ("pyspark" counts as Spark).</p></div></div>
+      <div class="grid wide-left">
+        <div class="card">
+          <h3 data-i18n="c_skills">Most requested skills</h3>
+          <p class="desc" data-i18n="c_skills_d">Share of active Data/AI postings asking for each skill (latest day).</p>
+          <div class="chart" id="h-skills"><canvas id="c-skills"></canvas></div>
+          <details><summary data-i18n="show_table">Show table</summary><div class="table-scroll" id="t-skills"></div></details>
+        </div>
+        <div class="card">
+          <h3 data-i18n="c_areas">Skill areas</h3>
+          <p class="desc" data-i18n="c_areas_d">Postings asking for at least one skill in each area.</p>
+          <div class="chart" id="h-areas"><canvas id="c-areas"></canvas></div>
+          <details><summary data-i18n="show_table">Show table</summary><div class="table-scroll" id="t-areas"></div></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="roles">
+      <div class="block-head"><span class="eyebrow">03</span><div><h2 data-i18n="s_roles">Roles &amp; pay</h2><p data-i18n="s_roles_d">Role families are classified from titles and each site's own job category.</p></div></div>
+      <div class="grid">
+        <div class="card">
+          <h3 data-i18n="c_roles">Active postings by role</h3>
+          <p class="desc" data-i18n="c_roles_d">An ad posted on both sites counts once.</p>
+          <div class="chart" id="h-roles"><canvas id="c-roles"></canvas></div>
+          <details><summary data-i18n="show_table">Show table</summary><div class="table-scroll" id="t-roles"></div></details>
+        </div>
+        <div class="card">
+          <h3 data-i18n="c_salary">Monthly salary range by role</h3>
+          <p class="desc" id="salary-desc"></p>
+          <div class="chart" id="h-salary"><canvas id="c-salary"></canvas></div>
+          <details><summary data-i18n="show_table">Show table</summary><div class="table-scroll" id="t-salary"></div></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="places">
+      <div class="block-head"><span class="eyebrow">04</span><div><h2 data-i18n="s_places">Places &amp; conditions</h2><p data-i18n="s_places_d">Where the jobs are, how much experience they ask for, and how you would work.</p></div></div>
+      <div class="grid">
+        <div class="card">
+          <h3 data-i18n="c_places">Where the jobs are</h3>
+          <p class="desc" data-i18n="c_places_d">Active postings by province (a posting listing two cities counts in both).</p>
+          <div class="chart" id="h-places"><canvas id="c-places"></canvas></div>
+          <details><summary data-i18n="show_table">Show table</summary><div class="table-scroll" id="t-places"></div></details>
+        </div>
+        <div class="card">
+          <h3 data-i18n="c_exp">Experience asked</h3>
+          <p class="desc" data-i18n="c_exp_d">Minimum years of experience in active postings.</p>
+          <div class="chart" id="h-exp"><canvas id="c-exp"></canvas></div>
+          <details><summary data-i18n="show_table">Show table</summary><div class="table-scroll" id="t-exp"></div></details>
+
+          <h3 style="margin-top: 24px" data-i18n="c_mode">Work mode</h3>
+          <p class="desc" data-i18n="c_mode_d">As stated in the posting.</p>
+          <div class="segbar" id="segbar" role="img"></div>
+          <div class="seglegend" id="seglegend"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="method">
+      <div class="block-head"><span class="eyebrow">05</span><div><h2 data-i18n="s_method">How this is made</h2><p data-i18n="s_method_d">An end-to-end data engineering pipeline, rebuilt automatically every morning.</p></div></div>
+      <div class="steps">
+        <div class="card step"><div class="num">1</div><h3 data-i18n="m1">Collect</h3><p data-i18n="m1_d">TopDev's public JSON API and CareerLink's schema.org JobPosting data, once a day from GitHub Actions, slowly and with an honest User-Agent.</p></div>
+        <div class="card step"><div class="num">2</div><h3 data-i18n="m2">Store</h3><p data-i18n="m2_d">Raw responses kept untouched in a private data repository, one folder per source and day, written atomically.</p></div>
+        <div class="card step"><div class="num">3</div><h3 data-i18n="m3">Model</h3><p data-i18n="m3_d">PostgreSQL + dbt: staging, role classification, skill dictionary, cross-site deduplication, history of changes, 70+ data tests.</p></div>
+        <div class="card step"><div class="num">4</div><h3 data-i18n="m4">Publish</h3><p data-i18n="m4_d">This page, rebuilt only when every data test passes. It shows aggregates only.</p></div>
+      </div>
+      <div class="grid" style="margin-top: 12px">
+        <div class="card">
+          <h3 data-i18n="p_title">Principles</h3>
+          <ul class="principles">
+            <li data-i18n="p1">Each site's robots.txt and terms of use were reviewed first; 7 of 9 boards were left out.</li>
+            <li data-i18n="p2">When a site throttles or blocks us, collection stops at once and the previous data is kept: no workarounds.</li>
+            <li data-i18n="p3">No job titles, companies, links or personal data are published here: only counts, shares and averages.</li>
+            <li data-i18n="p4">The same ad on two sites is matched by company and title and counted once.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 data-i18n="stack_title">Built with</h3>
+          <div class="stack">
+            <span>Python</span><span>httpx</span><span>BeautifulSoup</span><span>PostgreSQL 17</span><span>dbt Core</span>
+            <span>Apache Airflow</span><span>GitHub Actions</span><span>Docker Compose</span><span>Metabase</span><span>Chart.js</span><span>pytest</span>
+          </div>
+          <a class="cta" id="repo-link" href="#"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.8.1-.8.1-.8 1.2.1 1.9 1.3 1.9 1.3 1.1 1.9 2.9 1.3 3.6 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6a4.7 4.7 0 0 1 1.3-3.2 4.3 4.3 0 0 1 .1-3.2s1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0C17.4 4.4 18.4 4.7 18.4 4.7a4.3 4.3 0 0 1 .1 3.2 4.7 4.7 0 0 1 1.3 3.2c0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg><span data-i18n="cta">Code on GitHub</span></a>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap" id="footer"></div>
+</footer>
+
+<script>
+  // records script errors on <html data-js-errors> so automated checks can see them
+  window.__jsErrors = 0;
+  window.addEventListener("error", function () {
+    window.__jsErrors += 1; document.documentElement.setAttribute("data-js-errors", String(window.__jsErrors));
+  });
+</script>
 <script id="data" type="application/json">__DATA_JSON__</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" crossorigin="anonymous"></script>
 <script>
 (function () {
   "use strict";
   var DATA = JSON.parse(document.getElementById("data").textContent);
-  var fmt = new Intl.NumberFormat("en-US");
+  var root = document.documentElement;
+
+  // ---------------------------------------------------------------- i18n
+  var STR = {
+    en: {
+      title: "Vietnam Data/AI Job Radar",
+      lede: "What the Data & AI job market in Vietnam is asking for today: roles, skills, salaries and locations, rebuilt every morning from public job listings.",
+      nav_trends: "Trends", nav_skills: "Skills", nav_roles: "Roles & pay", nav_places: "Places", nav_method: "Method",
+      hero_label: "Active Data/AI job postings",
+      k_companies: "Companies hiring", k_new: "New in the last 7 days",
+      k_relevant: "Search results that are real Data/AI jobs", k_days: "Days a posting stays online (avg, closed ones)",
+      s_trends: "Trends", s_trends_d: "How many Data/AI postings are open, and how many new ones appear.",
+      c_daily: "Active postings per day, by source",
+      c_daily_d: "A posting counts as active from the first to the last day it was seen, so a day a site could not be read does not look like a drop.",
+      c_new: "New postings per day",
+      c_new_d: "First time a posting was seen. Each site's first tracking day is left out (that is backlog, not new demand).",
+      s_skills: "Skills in demand", s_skills_d: "Skill tags and skills named in job descriptions, with aliases merged (\"pyspark\" counts as Spark).",
+      c_skills: "Most requested skills", c_skills_d: "Share of active Data/AI postings asking for each skill (latest day).",
+      c_areas: "Skill areas", c_areas_d: "Postings asking for at least one skill in each area.",
+      s_roles: "Roles & pay", s_roles_d: "Role families are classified from titles and each site's own job category.",
+      c_roles: "Active postings by role", c_roles_d: "An ad posted on both sites counts once.",
+      c_salary: "Monthly salary range by role",
+      salary_d: "Average range in million VND over the {n}% of postings that show a salary. CareerLink shows exact figures; TopDev masks them (\"1*******\" = 10–19.99M), so its ranges are the widest possible.",
+      s_places: "Places & conditions", s_places_d: "Where the jobs are, how much experience they ask for, and how you would work.",
+      c_places: "Where the jobs are", c_places_d: "Active postings by province (a posting listing two cities counts in both).",
+      c_exp: "Experience asked", c_exp_d: "Minimum years of experience in active postings.",
+      c_mode: "Work mode", c_mode_d: "As stated in the posting.",
+      s_method: "How this is made", s_method_d: "An end-to-end data engineering pipeline, rebuilt automatically every morning.",
+      m1: "Collect", m1_d: "TopDev's public JSON API and CareerLink's schema.org JobPosting data, once a day from GitHub Actions, slowly and with an honest User-Agent.",
+      m2: "Store", m2_d: "Raw responses kept untouched in a private data repository, one folder per source and day, written atomically.",
+      m3: "Model", m3_d: "PostgreSQL + dbt: staging, role classification, skill dictionary, cross-site deduplication, history of changes, 70+ data tests.",
+      m4: "Publish", m4_d: "This page, rebuilt only when every data test passes. It shows aggregates only.",
+      p_title: "Principles",
+      p1: "Each site's robots.txt and terms of use were reviewed first; 7 of 9 boards were left out.",
+      p2: "When a site throttles or blocks us, collection stops at once and the previous data is kept: no workarounds.",
+      p3: "No job titles, companies, links or personal data are published here: only counts, shares and averages.",
+      p4: "The same ad on two sites is matched by company and title and counted once.",
+      stack_title: "Built with", cta: "Code on GitHub", show_table: "Show table",
+      updated: "Updated {date} · {days} days of data",
+      since: "since {date}", stale: "not updated since {date}",
+      delta: "{sign}{n} vs 7 days ago", delta_flat: "same as 7 days ago",
+      hero_sub: "{n} Data/AI postings seen since {date}",
+      days_hint: "over {n} closed postings", days_none: "no closed posting yet",
+      postings: "postings", posting_one: "posting", share_of: "of postings",
+      i_skill: "<b>{a}</b> is asked in <b>{p}%</b> of postings{cmp}.", i_skill_cmp: ", {r}× more than {b}",
+      i_cities: "<b>{a}</b> and <b>{b}</b> hold <b>{p}%</b> of the postings.",
+      i_junior: "<b>{p}%</b> of postings ask for <b>2 years of experience or less</b>.",
+      i_pay: "Only <b>{p}%</b> of postings show a salary.",
+      col_day: "Day", col_all: "All sites (deduplicated)", col_skill: "Skill", col_area: "Area", col_share: "Share",
+      col_role: "Role", col_with_salary: "With salary", col_min: "Avg min (M VND)", col_max: "Avg max (M VND)",
+      col_place: "Province", col_exp: "Experience", col_new: "New postings",
+      footer: "Data © the original job sites and employers; aggregated statistics only. Independent portfolio project, not affiliated with TopDev or CareerLink."
+    },
+    vi: {
+      title: "Radar việc làm Data/AI Việt Nam",
+      lede: "Thị trường việc làm Data & AI ở Việt Nam đang cần gì: vị trí, kỹ năng, mức lương và địa điểm, cập nhật mỗi sáng từ tin tuyển dụng công khai.",
+      nav_trends: "Xu hướng", nav_skills: "Kỹ năng", nav_roles: "Vị trí & lương", nav_places: "Địa điểm", nav_method: "Cách làm",
+      hero_label: "Tin tuyển dụng Data/AI đang mở",
+      k_companies: "Công ty đang tuyển", k_new: "Tin mới trong 7 ngày",
+      k_relevant: "Kết quả tìm kiếm thật sự là việc Data/AI", k_days: "Số ngày một tin được đăng (TB, tin đã đóng)",
+      s_trends: "Xu hướng", s_trends_d: "Có bao nhiêu tin Data/AI đang mở và bao nhiêu tin mới xuất hiện.",
+      c_daily: "Tin đang mở theo ngày, theo nguồn",
+      c_daily_d: "Một tin được tính là đang mở từ ngày đầu đến ngày cuối nó xuất hiện, nên ngày không đọc được một trang không bị hiểu nhầm là sụt giảm.",
+      c_new: "Tin mới theo ngày",
+      c_new_d: "Ngày đầu tiên một tin xuất hiện. Bỏ qua ngày đầu theo dõi của mỗi trang (đó là tin tồn, không phải nhu cầu mới).",
+      s_skills: "Kỹ năng được tìm kiếm", s_skills_d: "Thẻ kỹ năng và kỹ năng nêu trong mô tả công việc, đã gộp tên gọi khác (\"pyspark\" tính là Spark).",
+      c_skills: "Kỹ năng được yêu cầu nhiều nhất", c_skills_d: "Tỉ lệ tin Data/AI đang mở yêu cầu từng kỹ năng (ngày gần nhất).",
+      c_areas: "Nhóm kỹ năng", c_areas_d: "Số tin yêu cầu ít nhất một kỹ năng thuộc mỗi nhóm.",
+      s_roles: "Vị trí & lương", s_roles_d: "Nhóm vị trí được phân loại từ tiêu đề và danh mục nghề của từng trang.",
+      c_roles: "Tin đang mở theo vị trí", c_roles_d: "Một tin đăng trên cả hai trang chỉ tính một lần.",
+      c_salary: "Khoảng lương tháng theo vị trí",
+      salary_d: "Khoảng trung bình (triệu VND) trên {n}% số tin có ghi lương. CareerLink ghi số chính xác; TopDev che bớt (\"1*******\" = 10–19,99 triệu) nên khoảng của TopDev là rộng nhất có thể.",
+      s_places: "Địa điểm & điều kiện", s_places_d: "Việc ở đâu, cần bao nhiêu kinh nghiệm và làm việc theo hình thức nào.",
+      c_places: "Việc làm ở đâu", c_places_d: "Tin đang mở theo tỉnh/thành (tin ghi hai thành phố được tính ở cả hai).",
+      c_exp: "Kinh nghiệm yêu cầu", c_exp_d: "Số năm kinh nghiệm tối thiểu trong các tin đang mở.",
+      c_mode: "Hình thức làm việc", c_mode_d: "Theo nội dung tin đăng.",
+      s_method: "Cách làm", s_method_d: "Một pipeline data engineering hoàn chỉnh, tự chạy lại mỗi sáng.",
+      m1: "Thu thập", m1_d: "API JSON công khai của TopDev và dữ liệu schema.org JobPosting của CareerLink, mỗi ngày một lần từ GitHub Actions, chậm rãi và khai báo rõ danh tính.",
+      m2: "Lưu trữ", m2_d: "Dữ liệu gốc giữ nguyên trong một repo riêng tư, mỗi nguồn mỗi ngày một thư mục, ghi theo kiểu nguyên tử.",
+      m3: "Mô hình hóa", m3_d: "PostgreSQL + dbt: chuẩn hóa, phân loại vị trí, từ điển kỹ năng, bỏ trùng giữa các trang, lịch sử thay đổi, hơn 70 bài kiểm tra dữ liệu.",
+      m4: "Công bố", m4_d: "Trang này chỉ được dựng lại khi mọi bài kiểm tra đạt, và chỉ hiển thị số liệu tổng hợp.",
+      p_title: "Nguyên tắc",
+      p1: "Đọc robots.txt và điều khoản sử dụng của từng trang trước; 7 trên 9 trang đã bị loại.",
+      p2: "Khi một trang hạn chế hoặc chặn, việc thu thập dừng ngay và giữ dữ liệu cũ: không tìm cách lách.",
+      p3: "Không công bố tiêu đề tin, tên công ty, đường link hay dữ liệu cá nhân: chỉ số lượng, tỉ lệ và trung bình.",
+      p4: "Cùng một tin đăng trên hai trang được ghép theo công ty và tiêu đề, chỉ tính một lần.",
+      stack_title: "Công nghệ", cta: "Mã nguồn trên GitHub", show_table: "Xem bảng số liệu",
+      updated: "Cập nhật {date} · {days} ngày dữ liệu",
+      since: "từ {date}", stale: "chưa cập nhật từ {date}",
+      delta: "{sign}{n} so với 7 ngày trước", delta_flat: "bằng 7 ngày trước",
+      hero_sub: "{n} tin Data/AI đã ghi nhận từ {date}",
+      days_hint: "trên {n} tin đã đóng", days_none: "chưa có tin nào đóng",
+      postings: "tin", posting_one: "tin", share_of: "số tin",
+      i_skill: "<b>{a}</b> được yêu cầu trong <b>{p}%</b> số tin{cmp}.", i_skill_cmp: ", gấp {r} lần {b}",
+      i_cities: "<b>{a}</b> và <b>{b}</b> chiếm <b>{p}%</b> số tin.",
+      i_junior: "<b>{p}%</b> số tin chỉ yêu cầu <b>tối đa 2 năm kinh nghiệm</b>.",
+      i_pay: "Chỉ <b>{p}%</b> số tin ghi rõ mức lương.",
+      col_day: "Ngày", col_all: "Tất cả (đã bỏ trùng)", col_skill: "Kỹ năng", col_area: "Nhóm", col_share: "Tỉ lệ",
+      col_role: "Vị trí", col_with_salary: "Có ghi lương", col_min: "TB tối thiểu (triệu)", col_max: "TB tối đa (triệu)",
+      col_place: "Tỉnh/thành", col_exp: "Kinh nghiệm", col_new: "Tin mới",
+      footer: "Dữ liệu © các trang việc làm và nhà tuyển dụng; chỉ công bố số liệu tổng hợp. Dự án cá nhân độc lập, không liên kết với TopDev hay CareerLink."
+    }
+  };
+  var NAMES = {
+    role: {
+      en: { data_engineer: "Data engineer", data_analyst: "Data analyst", data_scientist: "Data scientist", ai_engineer: "AI engineer",
+            data_ai_lead: "Data/AI lead", database_admin: "Database admin", data_governance: "Data governance", data_annotation: "Data annotation" },
+      vi: { data_engineer: "Kỹ sư dữ liệu", data_analyst: "Phân tích dữ liệu", data_scientist: "Khoa học dữ liệu", ai_engineer: "Kỹ sư AI",
+            data_ai_lead: "Quản lý Data/AI", database_admin: "Quản trị CSDL", data_governance: "Quản trị dữ liệu", data_annotation: "Gán nhãn dữ liệu" }
+    },
+    area: {
+      en: { language: "Languages", database: "Databases", big_data: "Data pipelines", cloud: "Cloud", devops: "DevOps",
+            bi_analytics: "BI & analytics", ml_ai: "ML & AI", web: "Web", soft_skill: "English", business: "Business" },
+      vi: { language: "Ngôn ngữ", database: "CSDL", big_data: "Pipeline dữ liệu", cloud: "Cloud", devops: "DevOps",
+            bi_analytics: "BI & phân tích", ml_ai: "ML & AI", web: "Web", soft_skill: "Tiếng Anh", business: "Kinh doanh" }
+    },
+    exp: {
+      en: { "None": "None", "1–2 years": "1–2 years", "3–4 years": "3–4 years", "5+ years": "5+ years", "Not stated": "Not stated" },
+      vi: { "None": "Không yêu cầu", "1–2 years": "1–2 năm", "3–4 years": "3–4 năm", "5+ years": "Từ 5 năm", "Not stated": "Không ghi" }
+    },
+    mode: {
+      en: { onsite: "On site", hybrid: "Hybrid", remote: "Remote", "not stated": "Not stated" },
+      vi: { onsite: "Tại văn phòng", hybrid: "Hybrid", remote: "Từ xa", "not stated": "Không ghi" }
+    }
+  };
   var SOURCE_NAMES = { topdev: "TopDev", careerlink: "CareerLink" };
   var SOURCE_SITES = { topdev: "https://topdev.vn", careerlink: "https://www.careerlink.vn" };
-  var ROLE_NAMES = {
-    data_engineer: "Data engineer", data_analyst: "Data analyst", data_scientist: "Data scientist",
-    ai_engineer: "AI engineer", data_ai_lead: "Data/AI lead", database_admin: "Database admin",
-    data_governance: "Data governance", data_annotation: "Data annotation"
-  };
-  // short names: y-axis labels must fit a 390px phone without clipping
-  var CATEGORY_NAMES = {
-    language: "Languages", database: "Databases", big_data: "Data pipelines",
-    cloud: "Cloud", devops: "DevOps", bi_analytics: "BI & analytics", ml_ai: "ML & AI",
-    web: "Web", soft_skill: "English", business: "Business"
-  };
-  function roleName(r) { return ROLE_NAMES[r] || r; }
-  function setText(id, text) { document.getElementById(id).textContent = text; }
 
-  // ---------- text: header, tiles, notes (textContent only: data is untrusted) ----------
-  var h = DATA.headline, span = DATA.span;
-  setText("hero-value", fmt.format(h.active_postings));
-  setText("hero-hint", "Out of " + fmt.format(h.postings_tracked) + " Data/AI postings seen since " + span.first_day);
-  setText("t-companies", fmt.format(h.companies_hiring));
-  setText("t-new", fmt.format(h.new_last_7_days));
-  setText("t-relevant", h.pct_relevant == null ? "–" : h.pct_relevant + "%");
-  setText("t-days", h.avg_days_listed_closed == null ? "–" : String(h.avg_days_listed_closed));
-  setText("t-days-hint", h.closed_postings ? "over " + h.closed_postings + " closed postings" : "no closed posting yet");
-  setText("meta", "Updated " + DATA.generated_at.replace("T", " ").replace("+00:00", " UTC") +
-    " · " + span.days_tracked + " days of data (" + span.first_day + " to " + span.last_day + ")");
-  document.getElementById("repo-link").href = DATA.repo_url;
+  var lang = "en";
+  try {
+    var savedLang = localStorage.getItem("radar-lang");
+    lang = savedLang || ((navigator.language || "").toLowerCase().indexOf("vi") === 0 ? "vi" : "en");
+  } catch (e) {}
 
-  var list = document.getElementById("sources-list");
-  DATA.sources.forEach(function (s, i) {
-    if (i) list.appendChild(document.createTextNode(i === DATA.sources.length - 1 ? " and " : ", "));
-    var a = document.createElement("a");
-    a.href = SOURCE_SITES[s.source] || "#";
-    a.textContent = SOURCE_NAMES[s.source] || s.source;
-    list.appendChild(a);
-    var note = " (since " + s.since;
-    // a source that stopped updating is said so, and its postings no longer count as active
-    var lagDays = (Date.parse(span.last_day) - Date.parse(s.last_run)) / 86400000;
-    if (lagDays > 3) note += "; not updated since " + s.last_run + ", so its postings are left out of today's counts";
-    else if (s.last_run !== span.last_day) note += "; last updated " + s.last_run;
-    list.appendChild(document.createTextNode(note + ")"));
-  });
-  var footer = document.getElementById("footer");
-  footer.textContent = "Data © the original job boards and employers; aggregated statistics only. " +
-    "Independent portfolio project, not affiliated with TopDev or CareerLink.";
+  function t(key, vars) {
+    var s = (STR[lang] && STR[lang][key]) || STR.en[key] || key;
+    if (vars) Object.keys(vars).forEach(function (k) { s = s.split("{" + k + "}").join(vars[k]); });
+    return s;
+  }
+  function nameOf(kind, key) { return (NAMES[kind][lang] && NAMES[kind][lang][key]) || NAMES[kind].en[key] || key; }
+  function fmtNum(n) { return n == null ? "–" : new Intl.NumberFormat(lang === "vi" ? "vi-VN" : "en-US").format(n); }
+  function fmtDay(iso) {
+    var d = new Date(iso + "T00:00:00");
+    return lang === "vi"
+      ? d.getDate() + "/" + (d.getMonth() + 1)
+      : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
+  function setText(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
+  // values come from our own aggregates, but are still inserted as text nodes;
+  // only the <b> emphasis of the sentence templates (our own strings) is markup
+  function setRich(el, template, vars) {
+    el.textContent = "";
+    var parts = template.split(/(<b>.*?<\/b>)/);
+    parts.forEach(function (part) {
+      var m = /^<b>(.*)<\/b>$/.exec(part);
+      var text = (m ? m[1] : part).replace(/\{(\w+)\}/g, function (_, k) { return vars[k] == null ? "" : vars[k]; });
+      if (m) { var b = document.createElement("strong"); b.textContent = text; el.appendChild(b); }
+      else el.appendChild(document.createTextNode(text));
+    });
+  }
 
-  // ---------- table views ----------
+  var H = DATA.headline, SPAN = DATA.span;
+
+  // ---------------------------------------------------------------- static text
+  function renderText() {
+    root.lang = lang;
+    document.title = t("title");
+    document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
+    document.getElementById("lang-toggle").textContent = lang === "vi" ? "EN" : "VI";
+    document.getElementById("lang-toggle").setAttribute("aria-label", lang === "vi" ? "Switch to English" : "Chuyển sang tiếng Việt");
+
+    setText("updated", t("updated", { date: fmtDay(DATA.generated_at.slice(0, 10)), days: SPAN.days_tracked }));
+    setText("hero-value", fmtNum(H.active_postings));
+    setText("hero-sub", t("hero_sub", { n: fmtNum(H.postings_tracked), date: fmtDay(SPAN.first_day) }));
+    var series = DATA.daily_total.map(function (d) { return d.postings; });
+    var delta = series.length > 7 ? series[series.length - 1] - series[series.length - 8] : null;
+    setText("hero-delta", delta == null ? "" : delta === 0 ? t("delta_flat") :
+      t("delta", { sign: delta > 0 ? "▲ +" : "▼ −", n: Math.abs(delta) }));
+    setText("k-companies", fmtNum(H.companies_hiring));
+    setText("k-new", fmtNum(H.new_last_7_days));
+    setText("k-relevant", H.pct_relevant == null ? "–" : H.pct_relevant + "%");
+    setText("k-days", H.avg_days_listed_closed == null ? "–" : String(H.avg_days_listed_closed).replace(".", lang === "vi" ? "," : "."));
+    setText("k-days-hint", H.closed_postings ? t("days_hint", { n: H.closed_postings }) : t("days_none"));
+    setText("salary-desc", t("salary_d", { n: H.pct_with_salary == null ? "–" : H.pct_with_salary }));
+    setText("footer", t("footer"));
+    document.getElementById("repo-link").href = DATA.repo_url;
+
+    // source chips with freshness
+    var chips = document.getElementById("source-chips");
+    chips.textContent = "";
+    DATA.sources.forEach(function (s) {
+      var lag = (Date.parse(SPAN.last_day) - Date.parse(s.last_run)) / 86400000;
+      var a = document.createElement("a");
+      a.className = "chip"; a.href = SOURCE_SITES[s.source] || "#"; a.rel = "noopener";
+      var dot = document.createElement("span");
+      dot.className = "status"; dot.style.background = lag > 3 ? "var(--warning)" : "#7ee2a8";
+      a.appendChild(dot);
+      a.appendChild(document.createTextNode((SOURCE_NAMES[s.source] || s.source) + " · " +
+        (lag > 3 ? t("stale", { date: fmtDay(s.last_run) }) : t("since", { date: fmtDay(s.since) }))));
+      chips.appendChild(a);
+    });
+
+    renderInsights();
+    renderSegbar();
+    renderTables();
+  }
+
+  function renderSpark() {
+    var svg = document.getElementById("spark");
+    var vals = DATA.daily_total.map(function (d) { return d.postings; });
+    svg.textContent = "";
+    if (vals.length < 2) return;
+    var W = 300, Hh = 64, pad = 6, max = Math.max.apply(null, vals), min = 0;
+    var x = function (i) { return pad + i * (W - 2 * pad) / (vals.length - 1); };
+    var y = function (v) { return Hh - pad - (v - min) / ((max - min) || 1) * (Hh - 2 * pad); };
+    var line = vals.map(function (v, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); }).join(" ");
+    var ns = "http://www.w3.org/2000/svg";
+    var area = document.createElementNS(ns, "path");
+    area.setAttribute("d", line + " L" + x(vals.length - 1).toFixed(1) + " " + (Hh - pad) + " L" + x(0).toFixed(1) + " " + (Hh - pad) + " Z");
+    area.setAttribute("fill", "rgba(255,255,255,0.10)");
+    var path = document.createElementNS(ns, "path");
+    path.setAttribute("d", line); path.setAttribute("fill", "none"); path.setAttribute("stroke", "#ffffff");
+    path.setAttribute("stroke-width", "2"); path.setAttribute("stroke-linejoin", "round"); path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("vector-effect", "non-scaling-stroke");
+    svg.appendChild(area); svg.appendChild(path);
+    svg.setAttribute("aria-label", "Trend of active Data/AI postings, " + SPAN.first_day + " to " + SPAN.last_day);
+  }
+
+  function renderInsights() {
+    var box = document.getElementById("insights");
+    box.textContent = "";
+    var items = [];
+    var sk = DATA.skills;
+    if (sk.length) {
+      var cmp = "";
+      if (sk.length > 1 && sk[1].pct > 0 && sk[0].pct / sk[1].pct >= 1.5)
+        cmp = t("i_skill_cmp", { r: (sk[0].pct / sk[1].pct).toFixed(1).replace(".", lang === "vi" ? "," : "."), b: sk[1].skill });
+      items.push(["skill", t("i_skill").replace("{cmp}", cmp), { a: sk[0].skill, p: Math.round(sk[0].pct) }]);
+    }
+    if (DATA.provinces.length > 1 && H.active_postings) {
+      var top2 = DATA.provinces[0].postings + DATA.provinces[1].postings;
+      items.push(["place", t("i_cities"), { a: DATA.provinces[0].province, b: DATA.provinces[1].province,
+        p: Math.min(100, Math.round(100 * top2 / H.active_postings)) }]);
+    }
+    var expTotal = DATA.experience.reduce(function (s, e) { return s + e.postings; }, 0);
+    var junior = DATA.experience.filter(function (e) { return e.experience === "None" || e.experience === "1–2 years"; })
+      .reduce(function (s, e) { return s + e.postings; }, 0);
+    if (expTotal) items.push(["junior", t("i_junior"), { p: Math.round(100 * junior / expTotal) }]);
+    if (H.pct_with_salary != null) items.push(["pay", t("i_pay"), { p: H.pct_with_salary }]);
+
+    var icons = {
+      skill: '<path d="M12 2l2.9 6.9L22 10l-5.5 4.8L18 22l-6-3.6L6 22l1.5-7.2L2 10l7.1-1.1z"/>',
+      place: '<path d="M12 22s7-7.1 7-12a7 7 0 1 0-14 0c0 4.9 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+      junior: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
+      pay: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'
+    };
+    items.forEach(function (it) {
+      var card = document.createElement("div");
+      card.className = "card insight";
+      var ico = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      ico.setAttribute("class", "icon ico"); ico.setAttribute("viewBox", "0 0 24 24"); ico.setAttribute("fill", "none");
+      ico.setAttribute("stroke", "currentColor"); ico.setAttribute("stroke-width", "2");
+      ico.setAttribute("stroke-linecap", "round"); ico.setAttribute("stroke-linejoin", "round");
+      ico.innerHTML = icons[it[0]];          // our own static icon markup
+      var p = document.createElement("p");
+      setRich(p, it[1], it[2]);
+      card.appendChild(ico); card.appendChild(p);
+      box.appendChild(card);
+    });
+  }
+
+  function renderSegbar() {
+    var bar = document.getElementById("segbar"), legend = document.getElementById("seglegend");
+    bar.textContent = ""; legend.textContent = "";
+    // color follows the entity, never its rank
+    var colorOf = { onsite: "var(--series-1)", hybrid: "var(--series-2)", remote: "var(--series-3)", "not stated": "var(--text-muted)" };
+    var total = DATA.work_mode.reduce(function (s, w) { return s + w.postings; }, 0) || 1;
+    var aria = [];
+    DATA.work_mode.forEach(function (w) {
+      var share = Math.round(100 * w.postings / total);
+      var part = document.createElement("div");
+      part.className = "part";
+      part.style.flex = w.postings + " 0 0";
+      part.style.background = colorOf[w.work_mode] || "var(--text-muted)";
+      part.title = nameOf("mode", w.work_mode) + ": " + w.postings + " (" + share + "%)";
+      if (share >= 12) part.textContent = share + "%";      // label only when it fits
+      bar.appendChild(part);
+      var item = document.createElement("span");
+      var sw = document.createElement("span"); sw.className = "sw"; sw.style.background = part.style.background;
+      var b = document.createElement("b"); b.textContent = " " + w.postings + " · " + share + "%";
+      item.appendChild(sw); item.appendChild(document.createTextNode(nameOf("mode", w.work_mode))); item.appendChild(b);
+      legend.appendChild(item);
+      aria.push(nameOf("mode", w.work_mode) + " " + share + "%");
+    });
+    bar.setAttribute("aria-label", aria.join(", "));
+  }
+
+  // ---------------------------------------------------------------- tables
   function table(containerId, headers, rows, numericCols) {
-    var t = document.createElement("table");
-    var tr = document.createElement("tr");
+    var box = document.getElementById(containerId);
+    box.textContent = "";
+    var tb = document.createElement("table"), tr = document.createElement("tr");
     headers.forEach(function (hd, i) {
-      var th = document.createElement("th");
-      th.textContent = hd;
+      var th = document.createElement("th"); th.textContent = hd;
       if (numericCols.indexOf(i) >= 0) th.className = "num";
       tr.appendChild(th);
     });
-    t.appendChild(tr);
+    tb.appendChild(tr);
     rows.forEach(function (r) {
       var row = document.createElement("tr");
       r.forEach(function (cell, i) {
-        var td = document.createElement("td");
-        td.textContent = cell == null ? "–" : cell;
+        var td = document.createElement("td"); td.textContent = cell == null ? "–" : cell;
         if (numericCols.indexOf(i) >= 0) td.className = "num";
         row.appendChild(td);
       });
-      t.appendChild(row);
+      tb.appendChild(row);
     });
-    document.getElementById(containerId).appendChild(t);
+    box.appendChild(tb);
+  }
+  function allDays() { return DATA.daily_total.map(function (d) { return d.day; }); }
+  function renderTables() {
+    table("t-daily", [t("col_day")].concat(DATA.sources.map(function (s) { return SOURCE_NAMES[s.source] || s.source; })).concat([t("col_all")]),
+      DATA.daily_total.map(function (d) {
+        return [fmtDay(d.day)].concat(DATA.sources.map(function (s) {
+          var hit = DATA.daily.filter(function (x) { return x.day === d.day && x.source === s.source; })[0];
+          return hit ? hit.postings : null;
+        })).concat([d.postings]);
+      }), [1, 2, 3]);
+    var newMap = {}; DATA.new_per_day.forEach(function (d) { newMap[d.day] = d.postings; });
+    table("t-new", [t("col_day"), t("col_new")], allDays().slice(1).map(function (d) { return [fmtDay(d), newMap[d] || 0]; }), [1]);
+    table("t-skills", [t("col_skill"), t("col_area"), t("postings"), t("col_share")],
+      DATA.skills.map(function (s) { return [s.skill, nameOf("area", s.category), s.postings, s.pct + "%"]; }), [2, 3]);
+    table("t-areas", [t("col_area"), t("postings")], DATA.skill_categories.map(function (c) { return [nameOf("area", c.category), c.postings]; }), [1]);
+    table("t-roles", [t("col_role"), t("postings")], DATA.roles.map(function (r) { return [nameOf("role", r.role), r.postings]; }), [1]);
+    table("t-salary", [t("col_role"), t("col_with_salary"), t("col_min"), t("col_max")],
+      DATA.salary.map(function (s) { return [nameOf("role", s.role), s.with_salary, s.avg_min_m, s.avg_max_m]; }), [1, 2, 3]);
+    table("t-places", [t("col_place"), t("postings")], DATA.provinces.map(function (p) { return [p.province, p.postings]; }), [1]);
+    table("t-exp", [t("col_exp"), t("postings")], DATA.experience.map(function (e) { return [nameOf("exp", e.experience), e.postings]; }), [1]);
   }
 
-  // ---------- charts ----------
-  if (!window.Chart) { return; }   // CDN blocked: numbers and tables above still work
+  // ---------------------------------------------------------------- charts
   var charts = [];
-  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
-  function tokens() {
-    return {
-      s1: css("--series-1"), s2: css("--series-2"), surface: css("--surface"),
-      primary: css("--text-primary"), secondary: css("--text-secondary"),
-      muted: css("--text-muted"), grid: css("--grid"), axis: css("--axis")
-    };
+  function css(name) { return getComputedStyle(root).getPropertyValue(name).trim(); }
+  function tok() {
+    return { s1: css("--series-1"), s2: css("--series-2"), surface: css("--surface"), primary: css("--text-primary"),
+             secondary: css("--text-secondary"), muted: css("--text-muted"), grid: css("--grid"), axis: css("--axis") };
   }
+  var FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
-  // value at the bar tip, in text ink (never the series color)
+  // value at the tip of horizontal bars, in text ink (never the series color)
   var tipLabels = {
     id: "tipLabels",
-    afterDatasetsDraw: function (chart, _args, opts) {
+    afterDatasetsDraw: function (chart, _a, opts) {
       if (!opts || !opts.format) return;
-      var ctx = chart.ctx, t = tokens();
-      ctx.save();
-      ctx.font = "12px system-ui, -apple-system, 'Segoe UI', sans-serif";
-      ctx.fillStyle = t.secondary;
-      ctx.textBaseline = "middle";
+      var ctx = chart.ctx;
+      ctx.save(); ctx.font = "12px " + FONT; ctx.fillStyle = tok().secondary; ctx.textBaseline = "middle";
       chart.data.datasets.forEach(function (ds, di) {
         chart.getDatasetMeta(di).data.forEach(function (bar, i) {
           var text = opts.format(ds.data[i], i);
@@ -318,201 +802,197 @@
       ctx.restore();
     }
   };
-  // vertical hairline that follows the pointer on the line chart
+  // hairline that follows the pointer on line and column charts
   var crosshair = {
     id: "crosshair",
     afterDatasetsDraw: function (chart) {
-      var active = chart.tooltip && chart.tooltip.getActiveElements();
-      if (!active || !active.length) return;
-      var x = active[0].element.x, area = chart.chartArea, ctx = chart.ctx;
-      ctx.save();
-      ctx.strokeStyle = tokens().axis;
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x, area.top); ctx.lineTo(x, area.bottom); ctx.stroke();
-      ctx.restore();
+      var act = chart.tooltip && chart.tooltip.getActiveElements();
+      if (!act || !act.length) return;
+      var x = act[0].element.x, a = chart.chartArea, ctx = chart.ctx;
+      ctx.save(); ctx.strokeStyle = tok().axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, a.top); ctx.lineTo(x, a.bottom); ctx.stroke(); ctx.restore();
     }
   };
 
-  function baseOptions(t) {
+  function base(tk) {
     return {
       responsive: true, maintainAspectRatio: false, animation: false,
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: t.surface, titleColor: t.secondary, bodyColor: t.primary,
-          borderColor: t.axis, borderWidth: 1, padding: 10, cornerRadius: 8,
-          titleFont: { weight: "normal" }, bodyFont: { weight: "600" }, displayColors: false
+          backgroundColor: tk.surface, titleColor: tk.secondary, bodyColor: tk.primary, borderColor: tk.axis, borderWidth: 1,
+          padding: 10, cornerRadius: 10, titleFont: { weight: "normal" }, bodyFont: { weight: "600" }, displayColors: false
         }
       }
     };
   }
 
-  function hbar(canvasId, holderId, labels, values, opts) {
-    var t = tokens();
-    var holder = document.getElementById(holderId);
-    holder.style.height = Math.max(120, labels.length * 30 + 40) + "px";
-    var o = baseOptions(t);
-    o.indexAxis = "y";
-    o.layout = { padding: { right: opts.tipPad || 44 } };
-    o.scales = {
-      x: { beginAtZero: true, grid: { color: t.grid, drawTicks: false }, border: { display: false },
-           ticks: { color: t.muted, precision: 0, padding: 6, callback: opts.tick } },
-      y: { grid: { display: false }, border: { color: t.axis },
-           ticks: { color: t.secondary, padding: 6, autoSkip: false } }
+  function hbar(canvasId, holderId, labels, values, o) {
+    var tk = tok();
+    document.getElementById(holderId).style.height = Math.max(120, labels.length * 30 + 36) + "px";
+    var opt = base(tk);
+    opt.indexAxis = "y";
+    opt.layout = { padding: { right: o.tipPad || 44 } };
+    opt.scales = {
+      x: { beginAtZero: true, grid: { color: tk.grid, drawTicks: false }, border: { display: false },
+           ticks: { color: tk.muted, precision: 0, padding: 6, callback: o.tick } },
+      y: { grid: { display: false }, border: { color: tk.axis }, ticks: { color: tk.secondary, padding: 6, autoSkip: false } }
     };
-    o.plugins.tooltip.callbacks = { label: opts.tooltip };
-    o.plugins.tipLabels = { format: opts.tip };
-    var c = new Chart(document.getElementById(canvasId), {
+    opt.plugins.tooltip.callbacks = { label: o.tooltip };
+    opt.plugins.tipLabels = { format: o.tip };
+    charts.push(new Chart(document.getElementById(canvasId), {
       type: "bar",
       data: { labels: labels, datasets: [{
-        data: values, backgroundColor: t.s1, hoverBackgroundColor: t.s1,
-        borderRadius: 4, borderSkipped: "start", maxBarThickness: 24, categoryPercentage: 0.8, barPercentage: 0.9
+        data: values, backgroundColor: tk.s1, hoverBackgroundColor: tk.s1,
+        borderRadius: o.range ? 4 : { topRight: 4, bottomRight: 4 }, borderSkipped: o.range ? false : "start",
+        maxBarThickness: o.range ? 12 : 24, categoryPercentage: 0.8, barPercentage: 0.9
       }] },
-      options: o,
-      plugins: [tipLabels]
-    });
-    document.getElementById(canvasId).setAttribute("aria-label", opts.aria);
-    charts.push(c);
+      options: opt, plugins: [tipLabels]
+    }));
+    document.getElementById(canvasId).setAttribute("role", "img");
+    document.getElementById(canvasId).setAttribute("aria-label", o.aria);
   }
 
-  function drawAll() {
+  function renderCharts() {
     charts.forEach(function (c) { c.destroy(); });
     charts = [];
-    var t = tokens();
+    var tk = tok();
+    Chart.defaults.font.family = FONT;
+    Chart.defaults.font.size = 12;
+    var days = allDays();
+    var dayLabels = days.map(fmtDay);
 
-    // daily trend: one line per source, legend with line keys, crosshair + all-series tooltip
-    var days = []; DATA.daily_total.forEach(function (d) { days.push(d.day); });
-    var sourceKeys = DATA.sources.map(function (s) { return s.source; });
-    var colors = [t.s1, t.s2];
-    var datasets = sourceKeys.map(function (src, i) {
-      var bySrc = {}; DATA.daily.forEach(function (d) { if (d.source === src) bySrc[d.day] = d.postings; });
+    // 1. active postings per day by source (color follows the source)
+    var colorOf = { topdev: tk.s1, careerlink: tk.s2 };
+    var ds = DATA.sources.map(function (s) {
+      var m = {}; DATA.daily.forEach(function (d) { if (d.source === s.source) m[d.day] = d.postings; });
+      var c = colorOf[s.source] || tk.muted;
       return {
-        label: SOURCE_NAMES[src] || src,
-        data: days.map(function (d) { return d in bySrc ? bySrc[d] : null; }),
-        borderColor: colors[i % 2], backgroundColor: colors[i % 2],
-        borderWidth: 2, pointHoverRadius: 4, pointHoverBorderWidth: 2,
-        // a value with no neighbour (e.g. a source's first day) has no line: draw it as a dot
-        pointRadius: function (ctx) {
-          var d = ctx.dataset.data, i = ctx.dataIndex;
-          return d[i] != null && d[i - 1] == null && d[i + 1] == null ? 4 : 0;
-        },
-        pointBorderColor: t.surface, pointBorderWidth: 2,
-        pointHoverBorderColor: t.surface, borderJoinStyle: "round", borderCapStyle: "round",
-        tension: 0, spanGaps: false
+        label: SOURCE_NAMES[s.source] || s.source,
+        data: days.map(function (d) { return d in m ? m[d] : null; }),
+        borderColor: c, backgroundColor: c, borderWidth: 2, tension: 0, spanGaps: false,
+        pointRadius: function (ctx) { var v = ctx.dataset.data, i = ctx.dataIndex; return v[i] != null && v[i - 1] == null && v[i + 1] == null ? 4 : 0; },
+        pointHoverRadius: 4, pointBorderColor: tk.surface, pointBorderWidth: 2, pointHoverBorderColor: tk.surface, pointHoverBorderWidth: 2
       };
     });
-    var o = baseOptions(t);
-    o.interaction = { mode: "index", intersect: false };
-    o.plugins.legend = { display: true, position: "top", align: "start",
-      // a short 2px stroke in the series color as the key (legends mirror the mark: a line)
-      labels: { color: t.secondary, boxWidth: 18, boxHeight: 2, padding: 14 } };
-    o.plugins.tooltip.displayColors = true;
-    o.plugins.tooltip.usePointStyle = true;
-    o.plugins.tooltip.callbacks = {
-      labelPointStyle: function () { return { pointStyle: "line", rotation: 0 }; },
-      label: function (ctx) { return ctx.parsed.y == null ? null : fmt.format(ctx.parsed.y) + "  " + ctx.dataset.label; }
+    var o1 = base(tk);
+    o1.interaction = { mode: "index", intersect: false };
+    o1.plugins.legend = { display: true, position: "top", align: "start", labels: { color: tk.secondary, boxWidth: 18, boxHeight: 2, padding: 14 } };
+    o1.plugins.tooltip.callbacks = { label: function (c) { return c.parsed.y == null ? null : fmtNum(c.parsed.y) + "  " + c.dataset.label; } };
+    o1.scales = {
+      x: { grid: { display: false }, border: { color: tk.axis }, ticks: { color: tk.muted, maxRotation: 0, autoSkipPadding: 14 } },
+      y: { beginAtZero: true, grid: { color: tk.grid, drawTicks: false }, border: { display: false }, ticks: { color: tk.muted, precision: 0, padding: 6 } }
     };
-    o.scales = {
-      x: { grid: { display: false }, border: { color: t.axis }, ticks: { color: t.muted, maxRotation: 0, autoSkipPadding: 16 } },
-      y: { beginAtZero: true, grid: { color: t.grid, drawTicks: false }, border: { display: false },
-           ticks: { color: t.muted, precision: 0, padding: 6 } }
+    charts.push(new Chart(document.getElementById("c-daily"), { type: "line", data: { labels: dayLabels, datasets: ds }, options: o1, plugins: [crosshair] }));
+    document.getElementById("c-daily").setAttribute("role", "img");
+    document.getElementById("c-daily").setAttribute("aria-label", t("c_daily"));
+
+    // 2. new postings per day (columns, single series, only the peak labelled)
+    var newMap = {}; DATA.new_per_day.forEach(function (d) { newMap[d.day] = d.postings; });
+    var newDays = days.slice(1), newVals = newDays.map(function (d) { return newMap[d] || 0; });
+    var peak = Math.max.apply(null, newVals.concat([0]));
+    var o2 = base(tk);
+    o2.layout = { padding: { top: 18 } };   // room for the peak label above the tallest column
+    o2.interaction = { mode: "index", intersect: false };
+    o2.plugins.tooltip.callbacks = { label: function (c) { return fmtNum(c.parsed.y) + " " + t("postings"); } };
+    o2.scales = {
+      x: { grid: { display: false }, border: { color: tk.axis }, ticks: { color: tk.muted, maxRotation: 0, autoSkipPadding: 10 } },
+      y: { beginAtZero: true, grid: { color: tk.grid, drawTicks: false }, border: { display: false }, ticks: { color: tk.muted, precision: 0, padding: 6 } }
     };
-    charts.push(new Chart(document.getElementById("c-daily"), {
-      type: "line", data: { labels: days, datasets: datasets }, options: o, plugins: [crosshair]
+    var capLabel = {
+      id: "capLabel",
+      afterDatasetsDraw: function (chart) {
+        var ctx = chart.ctx; ctx.save(); ctx.font = "12px " + FONT; ctx.fillStyle = tok().secondary; ctx.textAlign = "center";
+        chart.getDatasetMeta(0).data.forEach(function (bar, i) { if (newVals[i] === peak && peak > 0) ctx.fillText(String(peak), bar.x, bar.y - 6); });
+        ctx.restore();
+      }
+    };
+    charts.push(new Chart(document.getElementById("c-new"), {
+      type: "bar",
+      data: { labels: newDays.map(fmtDay), datasets: [{ data: newVals, backgroundColor: tk.s1, hoverBackgroundColor: tk.s1,
+        borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: "start", maxBarThickness: 24 }] },
+      options: o2, plugins: [capLabel]
     }));
-    document.getElementById("c-daily").setAttribute("aria-label",
-      "Line chart of active Data/AI postings per day by source, from " + span.first_day + " to " + span.last_day);
+    document.getElementById("c-new").setAttribute("role", "img");
+    document.getElementById("c-new").setAttribute("aria-label", t("c_new"));
 
-    hbar("c-skills", "h-skills",
-      DATA.skills.map(function (s) { return s.skill; }), DATA.skills.map(function (s) { return s.pct; }),
-      { tip: function (v) { return v + "%"; }, tick: function (v) { return v + "%"; },
-        tooltip: function (ctx) { var s = DATA.skills[ctx.dataIndex]; return s.pct + "% of postings (" + s.postings + ")"; },
-        aria: "Bar chart: share of active Data/AI postings requiring each of the top 15 skills" });
+    var pct = function (v) { return (Math.round(v * 10) / 10) + "%"; };
+    var count = function (v) { return fmtNum(v); };
+    var postingsTip = function (c) { return fmtNum(c.parsed.x) + " " + t("postings"); };
 
-    hbar("c-roles", "h-roles",
-      DATA.roles.map(function (r) { return roleName(r.role); }), DATA.roles.map(function (r) { return r.postings; }),
-      { tip: function (v) { return fmt.format(v); },
-        tooltip: function (ctx) { return fmt.format(ctx.parsed.x) + " postings"; },
-        aria: "Bar chart: active Data/AI postings by role family" });
-
-    hbar("c-categories", "h-categories",
-      DATA.skill_categories.map(function (c) { return CATEGORY_NAMES[c.category] || c.category; }),
-      DATA.skill_categories.map(function (c) { return c.postings; }),
-      { tip: function (v) { return fmt.format(v); },
-        tooltip: function (ctx) { return fmt.format(ctx.parsed.x) + " postings"; },
-        aria: "Bar chart: postings asking for at least one skill in each skill area" });
-
-    // salary: floating bar from average minimum to average maximum
+    hbar("c-skills", "h-skills", DATA.skills.map(function (s) { return s.skill; }), DATA.skills.map(function (s) { return s.pct; }),
+      { tip: pct, tick: function (v) { return v + "%"; },
+        tooltip: function (c) { var s = DATA.skills[c.dataIndex]; return pct(s.pct) + " " + t("share_of") + " (" + s.postings + ")"; },
+        aria: t("c_skills") });
+    hbar("c-areas", "h-areas", DATA.skill_categories.map(function (c) { return nameOf("area", c.category); }),
+      DATA.skill_categories.map(function (c) { return c.postings; }), { tip: count, tooltip: postingsTip, aria: t("c_areas") });
+    hbar("c-roles", "h-roles", DATA.roles.map(function (r) { return nameOf("role", r.role); }),
+      DATA.roles.map(function (r) { return r.postings; }), { tip: count, tooltip: postingsTip, aria: t("c_roles") });
+    var m = lang === "vi" ? " tr" : "M";
     hbar("c-salary", "h-salary",
-      DATA.salary.map(function (s) { return roleName(s.role) + " (" + s.with_salary + ")"; }),
+      DATA.salary.map(function (s) { return nameOf("role", s.role) + " (" + s.with_salary + ")"; }),
       DATA.salary.map(function (s) { return [s.avg_min_m == null ? s.avg_max_m : s.avg_min_m, s.avg_max_m]; }),
-      { tipPad: 64,
-        tip: function (v) { return v[0] === v[1] ? "≤ " + v[1] + "M" : v[0] + "–" + v[1] + "M"; },
-        tick: function (v) { return v + "M"; },
-        tooltip: function (ctx) { var s = DATA.salary[ctx.dataIndex];
-          return (s.avg_min_m == null ? "up to " + s.avg_max_m : s.avg_min_m + "–" + s.avg_max_m) +
-                 " M VND/month · " + s.with_salary + " postings with a salary"; },
-        aria: "Range chart: average monthly salary range by role in million VND" });
-
-    hbar("c-provinces", "h-provinces",
-      DATA.provinces.map(function (p) { return p.province; }), DATA.provinces.map(function (p) { return p.postings; }),
-      { tip: function (v) { return fmt.format(v); },
-        tooltip: function (ctx) { return fmt.format(ctx.parsed.x) + " postings"; },
-        aria: "Bar chart: active Data/AI postings by province" });
-
-    hbar("c-experience", "h-experience",
-      DATA.experience.map(function (e) { return e.experience; }), DATA.experience.map(function (e) { return e.postings; }),
-      { tip: function (v) { return fmt.format(v); },
-        tooltip: function (ctx) { return fmt.format(ctx.parsed.x) + " postings"; },
-        aria: "Bar chart: minimum years of experience asked" });
-
-    hbar("c-workmode", "h-workmode",
-      DATA.work_mode.map(function (w) { return w.work_mode.charAt(0).toUpperCase() + w.work_mode.slice(1); }),
-      DATA.work_mode.map(function (w) { return w.postings; }),
-      { tip: function (v) { return fmt.format(v); },
-        tooltip: function (ctx) { return fmt.format(ctx.parsed.x) + " postings"; },
-        aria: "Bar chart: active postings by work mode" });
+      { range: true, tipPad: 72,
+        tip: function (v) { return v[0] === v[1] ? "≤ " + Math.round(v[1]) + m : Math.round(v[0]) + "–" + Math.round(v[1]) + m; },
+        tick: function (v) { return v + m; },
+        tooltip: function (c) { var s = DATA.salary[c.dataIndex];
+          return (s.avg_min_m == null ? "≤ " + s.avg_max_m : s.avg_min_m + "–" + s.avg_max_m) + (lang === "vi" ? " triệu VND/tháng" : " M VND/month"); },
+        aria: t("c_salary") });
+    hbar("c-places", "h-places", DATA.provinces.map(function (p) { return p.province; }),
+      DATA.provinces.map(function (p) { return p.postings; }), { tip: count, tooltip: postingsTip, aria: t("c_places") });
+    hbar("c-exp", "h-exp", DATA.experience.map(function (e) { return nameOf("exp", e.experience); }),
+      DATA.experience.map(function (e) { return e.postings; }), { tip: count, tooltip: postingsTip, aria: t("c_exp") });
   }
 
-  // tables (built once)
-  table("t-daily", ["Day"].concat(DATA.sources.map(function (s) { return SOURCE_NAMES[s.source] || s.source; })).concat(["All (deduplicated)"]),
-    DATA.daily_total.map(function (d) {
-      return [d.day].concat(DATA.sources.map(function (s) {
-        var hit = DATA.daily.filter(function (x) { return x.day === d.day && x.source === s.source; })[0];
-        return hit ? hit.postings : null;
-      })).concat([d.postings]);
-    }), [1, 2, 3]);
-  table("t-skills", ["Skill", "Area", "Postings", "Share"],
-    DATA.skills.map(function (s) { return [s.skill, CATEGORY_NAMES[s.category] || s.category, s.postings, s.pct + "%"]; }), [2, 3]);
-  table("t-roles", ["Role", "Postings"], DATA.roles.map(function (r) { return [roleName(r.role), r.postings]; }), [1]);
-  table("t-categories", ["Skill area", "Postings"],
-    DATA.skill_categories.map(function (c) { return [CATEGORY_NAMES[c.category] || c.category, c.postings]; }), [1]);
-  table("t-salary", ["Role", "With salary", "Avg min (M VND)", "Avg max (M VND)"],
-    DATA.salary.map(function (s) { return [roleName(s.role), s.with_salary, s.avg_min_m, s.avg_max_m]; }), [1, 2, 3]);
-  table("t-provinces", ["Province", "Postings"], DATA.provinces.map(function (p) { return [p.province, p.postings]; }), [1]);
-  table("t-experience", ["Experience", "Postings"], DATA.experience.map(function (e) { return [e.experience, e.postings]; }), [1]);
-  table("t-workmode", ["Work mode", "Postings"], DATA.work_mode.map(function (w) { return [w.work_mode, w.postings]; }), [1]);
-
-  // theme: auto -> light -> dark; charts are redrawn from the CSS tokens of the chosen mode
-  var themes = ["auto", "light", "dark"], themeIdx = 0;
-  try { var saved = localStorage.getItem("radar-theme"); if (saved) themeIdx = Math.max(0, themes.indexOf(saved)); } catch (e) {}
+  // ---------------------------------------------------------------- theme & language
+  var THEMES = ["auto", "light", "dark"], themeIdx = 0;
+  try { var savedTheme = localStorage.getItem("radar-theme"); if (savedTheme) themeIdx = Math.max(0, THEMES.indexOf(savedTheme)); } catch (e) {}
+  var THEME_ICON = {
+    auto: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>',
+    light: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    dark: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>'
+  };
   function applyTheme() {
-    var th = themes[themeIdx];
-    if (th === "auto") document.documentElement.removeAttribute("data-theme");
-    else document.documentElement.setAttribute("data-theme", th);
-    document.getElementById("theme-toggle").textContent = "Theme: " + th;
+    var th = THEMES[themeIdx];
+    if (th === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", th);
+    var btn = document.getElementById("theme-toggle");
+    btn.innerHTML = THEME_ICON[th];          // our own static icon markup
+    btn.setAttribute("aria-label", "Theme: " + th);
+    btn.title = "Theme: " + th;
     try { localStorage.setItem("radar-theme", th); } catch (e) {}
-    drawAll();
+    if (window.Chart) renderCharts();
   }
-  document.getElementById("theme-toggle").addEventListener("click", function () {
-    themeIdx = (themeIdx + 1) % themes.length; applyTheme();
+  document.getElementById("theme-toggle").addEventListener("click", function () { themeIdx = (themeIdx + 1) % THEMES.length; applyTheme(); });
+  document.getElementById("lang-toggle").addEventListener("click", function () {
+    lang = lang === "vi" ? "en" : "vi";
+    try { localStorage.setItem("radar-lang", lang); } catch (e) {}
+    renderText(); if (window.Chart) renderCharts();
   });
   if (window.matchMedia) {
     var mq = window.matchMedia("(prefers-color-scheme: dark)");
-    var onChange = function () { if (themes[themeIdx] === "auto") drawAll(); };
-    if (mq.addEventListener) mq.addEventListener("change", onChange); else if (mq.addListener) mq.addListener(onChange);
+    var onScheme = function () { if (THEMES[themeIdx] === "auto" && window.Chart) renderCharts(); };
+    if (mq.addEventListener) mq.addEventListener("change", onScheme); else if (mq.addListener) mq.addListener(onScheme);
   }
-  applyTheme();
+
+  // highlight the section in view
+  if ("IntersectionObserver" in window) {
+    var links = {};
+    document.querySelectorAll(".navlinks a").forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting && links[e.target.id]) {
+          Object.keys(links).forEach(function (k) { links[k].classList.remove("active"); });
+          links[e.target.id].classList.add("active");
+        }
+      });
+    }, { rootMargin: "-40% 0px -55% 0px" });
+    document.querySelectorAll("section.block").forEach(function (s) { io.observe(s); });
+  }
+
+  renderText();
+  renderSpark();
+  applyTheme();     // also draws the charts (when Chart.js loaded; text and tables work without it)
+  root.setAttribute("data-rendered", "1");
 })();
 </script>
 </body>
